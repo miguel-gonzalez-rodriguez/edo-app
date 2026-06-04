@@ -11,7 +11,7 @@ class ClubUpdate(BaseModel):
 class ClubRead(BaseModel):
     id: int
     name: str
-    logo_url: Optional[str]
-    active_season: Optional[str]
+    logo_url: Optional[str] = None
+    active_season: Optional[str] = None
 
     model_config = {"from_attributes": True}
