@@ -4,6 +4,8 @@ from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 import os
 
+from app.routers import auth
+
 load_dotenv()
 
 app = FastAPI(title="EDO App", version="1.0.0")
@@ -25,7 +27,5 @@ app.mount("/uploads", StaticFiles(directory=upload_dir), name="uploads")
 def health():
     return {"status": "ok"}
 
-
-from app.routers import auth
 
 app.include_router(auth.router)
