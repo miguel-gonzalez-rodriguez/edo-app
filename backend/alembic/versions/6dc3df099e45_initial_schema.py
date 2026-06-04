@@ -36,8 +36,8 @@ def upgrade() -> None:
         sa.Column('email', sa.String(length=255), nullable=False),
         sa.Column('password_hash', sa.String(length=255), nullable=False),
         sa.Column('name', sa.String(length=100), nullable=False),
-        sa.Column('role', sa.String(length=50), nullable=False),
-        sa.Column('is_active', sa.Boolean(), nullable=False),
+        sa.Column('role', sa.Enum('admin', 'coach', name='userrole', native_enum=False), nullable=False),
+        sa.Column('is_active', sa.Boolean(), nullable=False, server_default=sa.text('true')),
         sa.PrimaryKeyConstraint('id'),
     )
     op.create_index(op.f('ix_users_email'), 'users', ['email'], unique=True)
@@ -48,9 +48,9 @@ def upgrade() -> None:
         sa.Column('id', sa.Integer(), nullable=False),
         sa.Column('name', sa.String(length=100), nullable=False),
         sa.Column('category', sa.String(length=50), nullable=False),
-        sa.Column('gender', sa.String(length=50), nullable=False),
+        sa.Column('gender', sa.Enum('masculino', 'femenino', name='teamgender', native_enum=False), nullable=False),
         sa.Column('season', sa.String(length=20), nullable=False),
-        sa.Column('is_active', sa.Boolean(), nullable=False),
+        sa.Column('is_active', sa.Boolean(), nullable=False, server_default=sa.text('true')),
         sa.PrimaryKeyConstraint('id'),
     )
 
@@ -63,7 +63,7 @@ def upgrade() -> None:
         sa.Column('position', sa.String(length=20), nullable=True),
         sa.Column('birthdate', sa.Date(), nullable=True),
         sa.Column('photo_url', sa.String(length=500), nullable=True),
-        sa.Column('is_active', sa.Boolean(), nullable=False),
+        sa.Column('is_active', sa.Boolean(), nullable=False, server_default=sa.text('true')),
         sa.Column('team_id', sa.Integer(), nullable=False),
         sa.ForeignKeyConstraint(['team_id'], ['teams.id'], ondelete='CASCADE'),
         sa.PrimaryKeyConstraint('id'),
