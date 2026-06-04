@@ -1,0 +1,77 @@
+import pytest
+from app.models.team import Team, TeamGender
+from app.models.player import Player
+
+
+@pytest.fixture
+def team(db):
+    t = Team(name="Cadete Masc", category="cadete", gender=TeamGender.masculino, season="2024-25")
+    db.add(t)
+    db.commit()
+    db.refresh(t)
+    return t
+
+
+@pytest.fixture
+def player(db, team):
+    p = Player(name="Carlos García", number=7, position="base", team_id=team.id)
+    db.add(p)
+    db.commit()
+    db.refresh(p)
+    return p
+
+
+def test_list_players(client, admin_token, player, team):
+    resp = client.get(f"/teams/{team.id}/players", headers={"Authorization": f"Bearer {admin_token}"})
+    assert resp.status_code == 200
+    assert len(resp.json()) == 1
+    assert resp.json()[0]["name"] == "Carlos García"
+
+
+def test_create_player(client, admin_token, team):
+    resp = client.post(
+        f"/teams/{team.id}/players",
+        json={"name": "Pedro López", "number": 12, "position": "alero"},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 201
+    assert resp.json()["name"] == "Pedro López"
+    assert resp.json()["number"] == 12
+
+
+def test_update_player(client, admin_token, player, team):
+    resp = client.put(
+        f"/teams/{team.id}/players/{player.id}",
+        json={"number": 9},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["number"] == 9
+
+
+def test_delete_player(client, admin_token, player, team, db):
+    player_id = player.id
+    resp = client.delete(
+        f"/teams/{team.id}/players/{player_id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 204
+    db.expire_all()
+    assert db.get(Player, player_id) is None
+
+
+def test_coach_can_list_players_of_assigned_team(client, coach_token, coach_user, team, player, db):
+    from app.models.user import User
+    from app.models.team import Team as TeamModel
+    coach = db.get(User, coach_user.id)
+    team_obj = db.get(TeamModel, team.id)
+    team_obj.coaches.append(coach)
+    db.commit()
+    resp = client.get(f"/teams/{team.id}/players", headers={"Authorization": f"Bearer {coach_token}"})
+    assert resp.status_code == 200
+    assert len(resp.json()) == 1
+
+
+def test_coach_cannot_access_unassigned_team_players(client, coach_token, team):
+    resp = client.get(f"/teams/{team.id}/players", headers={"Authorization": f"Bearer {coach_token}"})
+    assert resp.status_code == 403
