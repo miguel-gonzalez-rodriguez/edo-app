@@ -1,0 +1,16 @@
+import { Navigate } from 'react-router-dom'
+import { useAuthStore } from '../store/auth'
+import type { ReactNode } from 'react'
+
+export function ProtectedRoute({ children }: { children: ReactNode }) {
+  const token = useAuthStore((s) => s.token)
+  if (!token) return <Navigate to="/login" replace />
+  return <>{children}</>
+}
+
+export function AdminRoute({ children }: { children: ReactNode }) {
+  const { token, isAdmin } = useAuthStore()
+  if (!token) return <Navigate to="/login" replace />
+  if (!isAdmin()) return <Navigate to="/" replace />
+  return <>{children}</>
+}
