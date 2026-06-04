@@ -24,3 +24,8 @@ app.mount("/uploads", StaticFiles(directory=upload_dir), name="uploads")
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+from app.routers import auth
+
+app.include_router(auth.router)
