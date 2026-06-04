@@ -4,7 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 import os
 
-from app.routers import auth, clubs, teams, players
+from app.routers import auth, clubs, teams, players, concepts
 
 load_dotenv()
 
@@ -32,3 +32,4 @@ app.include_router(auth.router)
 app.include_router(clubs.router)
 app.include_router(teams.router)
 app.include_router(players.router)
+app.include_router(concepts.router)
