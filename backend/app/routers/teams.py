@@ -64,6 +64,8 @@ def assign_coach(team_id: int, user_id: int, db: Session = Depends(get_db), _: U
     coach = db.get(User, user_id)
     if not coach:
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    if coach.role != UserRole.coach:
+        raise HTTPException(status_code=400, detail="El usuario no tiene rol de entrenador")
     if coach not in team.coaches:
         team.coaches.append(coach)
         db.commit()
@@ -75,7 +77,9 @@ def assign_coach(team_id: int, user_id: int, db: Session = Depends(get_db), _: U
 def remove_coach(team_id: int, user_id: int, db: Session = Depends(get_db), _: User = Depends(require_admin)):
     team = _get_team_or_404(team_id, db)
     coach = db.get(User, user_id)
-    if coach and coach in team.coaches:
+    if not coach:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    if coach in team.coaches:
         team.coaches.remove(coach)
         db.commit()
         db.refresh(team)

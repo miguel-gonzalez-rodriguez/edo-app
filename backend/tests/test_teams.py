@@ -69,3 +69,35 @@ def test_assign_coach_to_team(client, admin_token, team, coach_user):
     )
     assert resp.status_code == 200
     assert any(c["id"] == coach_user.id for c in resp.json()["coaches"])
+
+
+def test_remove_coach_from_team(client, admin_token, team, coach_user, db):
+    from app.models.team import Team
+    from app.models.user import User
+    team_obj = db.get(Team, team.id)
+    coach = db.get(User, coach_user.id)
+    team_obj.coaches.append(coach)
+    db.commit()
+
+    resp = client.delete(
+        f"/teams/{team.id}/coaches/{coach_user.id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    assert not any(c["id"] == coach_user.id for c in resp.json()["coaches"])
+
+
+def test_remove_coach_user_not_found(client, admin_token, team):
+    resp = client.delete(
+        f"/teams/{team.id}/coaches/9999",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 404
+
+
+def test_assign_admin_as_coach_fails(client, admin_token, team, admin_user):
+    resp = client.post(
+        f"/teams/{team.id}/coaches/{admin_user.id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 400
