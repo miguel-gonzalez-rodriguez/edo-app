@@ -1,8 +1,10 @@
+import enum
+from typing import Optional, List
+
 from sqlalchemy import String, Integer, Text, ForeignKey, Table, Column, Enum as SAEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.database import Base
-from typing import Optional, List
-import enum
 
 
 class ExerciseCategory(str, enum.Enum):
@@ -59,4 +61,4 @@ class Exercise(Base):
     images: Mapped[List["ExerciseImage"]] = relationship(
         back_populates="exercise", cascade="all, delete-orphan"
     )
-    owner: Mapped[Optional["User"]] = relationship()
+    owner: Mapped[Optional["User"]] = relationship(viewonly=True)
