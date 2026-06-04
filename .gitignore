@@ -10,6 +10,10 @@ __pycache__/
 *.pyo
 *.pyd
 
+# Test databases
+*.db
+*.sqlite3
+
 # Uploads
 uploads/
 
