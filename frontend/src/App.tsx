@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { useEffect } from 'react'
 import { LoginPage } from './pages/LoginPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { TeamsPage } from './pages/TeamsPage'
@@ -6,13 +7,47 @@ import { TeamDetailPage } from './pages/TeamDetailPage'
 import { PlayerFormPage } from './pages/PlayerFormPage'
 import { ExercisesPage } from './pages/ExercisesPage'
 import { ExerciseDetailPage } from './pages/ExerciseDetailPage'
+import { TrainingPage } from './pages/TrainingPage'
+import { NewSessionPage } from './pages/NewSessionPage'
+import { SessionDetailPage } from './pages/SessionDetailPage'
+import { AttendancePage } from './pages/AttendancePage'
 import { ConfigPage } from './pages/ConfigPage'
 import { ProtectedRoute, AdminRoute } from './components/ProtectedRoute'
 import { AppShell } from './components/AppShell'
+import { useOfflineStore } from './store/offline'
+import { saveAttendance } from './api/training'
+
+function useSyncOffline() {
+  const { pendingAttendance, remove } = useOfflineStore()
+
+  useEffect(() => {
+    async function sync() {
+      for (const item of pendingAttendance) {
+        try {
+          await saveAttendance(item.teamId, item.sessionId, item.records)
+          remove(item.id)
+        } catch {
+          // keep in queue, retry next time
+        }
+      }
+    }
+
+    if (navigator.onLine && pendingAttendance.length > 0) sync()
+
+    window.addEventListener('online', sync)
+    return () => window.removeEventListener('online', sync)
+  }, [pendingAttendance, remove])
+}
+
+function AppWithSync() {
+  useSyncOffline()
+  return null
+}
 
 export function App() {
   return (
     <BrowserRouter>
+      <AppWithSync />
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route
@@ -28,6 +63,10 @@ export function App() {
                   <Route path="/teams/:teamId/players/:playerId/edit" element={<PlayerFormPage />} />
                   <Route path="/exercises" element={<ExercisesPage />} />
                   <Route path="/exercises/:exerciseId" element={<ExerciseDetailPage />} />
+                  <Route path="/training" element={<TrainingPage />} />
+                  <Route path="/training/new" element={<NewSessionPage />} />
+                  <Route path="/training/sessions/:sessionId" element={<SessionDetailPage />} />
+                  <Route path="/training/sessions/:sessionId/attendance" element={<AttendancePage />} />
                   <Route path="/config" element={<AdminRoute><ConfigPage /></AdminRoute>} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
