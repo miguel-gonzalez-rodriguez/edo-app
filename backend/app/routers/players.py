@@ -83,8 +83,11 @@ def delete_player(
     db.commit()
 
 
+CONTENT_TYPE_TO_EXT = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+
+
 @router.post("/{player_id}/photo", response_model=PlayerRead)
-async def upload_photo(
+def upload_photo(
     team_id: int,
     player_id: int,
     file: UploadFile = File(...),
@@ -98,13 +101,13 @@ async def upload_photo(
     if not player or player.team_id != team_id:
         raise HTTPException(status_code=404)
 
-    ext = file.filename.rsplit(".", 1)[-1] if "." in file.filename else "jpg"
+    ext = CONTENT_TYPE_TO_EXT[file.content_type]
     filename = f"{uuid.uuid4()}.{ext}"
     upload_dir = os.environ.get("UPLOAD_DIR", "./uploads")
     filepath = os.path.join(upload_dir, filename)
 
     with open(filepath, "wb") as f:
-        f.write(await file.read())
+        f.write(file.file.read())
 
     player.photo_url = f"/uploads/{filename}"
     db.commit()
