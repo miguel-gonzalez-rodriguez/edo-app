@@ -4,7 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
 import os
 
-from app.routers import auth
+from app.routers import auth, clubs
 
 load_dotenv()
 
@@ -29,3 +29,4 @@ def health():
 
 
 app.include_router(auth.router)
+app.include_router(clubs.router)
