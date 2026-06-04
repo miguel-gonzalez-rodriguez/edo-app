@@ -6,3 +6,6 @@ from app.models.exercise import (                     # noqa: F401
     Exercise, ExerciseConcept, ExerciseImage,
     exercise_concept_assoc,
 )
+from app.models.training import (                     # noqa: F401
+    TrainingSession, SessionExercise, PlayerTrainingAttendance,
+)
