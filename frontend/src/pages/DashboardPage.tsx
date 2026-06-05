@@ -27,11 +27,13 @@ export function DashboardPage() {
   const pendingCount = useOfflineStore((s) => s.pendingAttendance.length)
 
   const [loading,     setLoading]     = useState(true)
+  const [error,       setError]       = useState<string | null>(null)
   const [nextSession, setNextSession] = useState<NextSession | null>(null)
   const [nextMatch,   setNextMatch]   = useState<NextMatch | null>(null)
   const [lastMatch,   setLastMatch]   = useState<LastMatch | null>(null)
 
   useEffect(() => {
+    let active = true
     async function load() {
       try {
         const teams: Team[] = await getTeams()
@@ -57,7 +59,6 @@ export function DashboardPage() {
             }
           }
         }
-        setNextSession(earliestSession)
 
         // Próximo partido / último partido
         let earliestMatch: NextMatch | null = null
@@ -73,17 +74,23 @@ export function DashboardPage() {
             }
           }
         }
-        setNextMatch(earliestMatch)
 
-        if (latestPast) {
-          const detail = await getMatch(latestPast.teamId, latestPast.match.id)
-          setLastMatch({ match: detail, teamName: latestPast.teamName, teamId: latestPast.teamId })
+        if (active) {
+          setNextSession(earliestSession)
+          setNextMatch(earliestMatch)
+          if (latestPast) {
+            const detail = await getMatch(latestPast.teamId, latestPast.match.id)
+            if (active) setLastMatch({ match: detail, teamName: latestPast.teamName, teamId: latestPast.teamId })
+          }
         }
+      } catch {
+        if (active) setError('Error al cargar los datos')
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
     load()
+    return () => { active = false }
   }, [])
 
   const resultBadge = (m: MatchDetail) => {
@@ -130,6 +137,12 @@ export function DashboardPage() {
       )}
 
       {loading && <p className="text-slate-400 text-sm text-center py-8">Cargando…</p>}
+
+      {!loading && error && (
+        <div className="bg-red-50 border border-red-200 rounded-xl p-4 text-sm text-red-700">
+          {error}
+        </div>
+      )}
 
       {!loading && (
         <>

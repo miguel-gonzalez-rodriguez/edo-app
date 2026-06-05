@@ -39,9 +39,12 @@ function mockOfflineStore(pending = 0) {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks()
   mockAuthStore()
   mockOfflineStore(0)
   vi.mocked(teamsApi.getTeams).mockResolvedValue([])
+  vi.mocked(trainingApi.getSessions).mockResolvedValue([])
+  vi.mocked(matchesApi.getMatches).mockResolvedValue([])
 })
 
 describe('DashboardPage', () => {
