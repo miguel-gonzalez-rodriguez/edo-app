@@ -12,9 +12,9 @@ export function MatchesPage() {
 
   useEffect(() => {
     import('../api/teams').then(({ getTeams }) =>
-      getTeams().then((res) => {
-        setTeams(res.data)
-        if (res.data.length > 0) setTeamId(res.data[0].id)
+      getTeams().then((teams) => {
+        setTeams(teams)
+        if (teams.length > 0) setTeamId(teams[0].id)
       })
     )
   }, [])
@@ -23,7 +23,7 @@ export function MatchesPage() {
     if (!teamId) return
     setLoading(true)
     getMatches(teamId)
-      .then((res) => setMatches(res.data))
+      .then((matches) => setMatches(matches))
       .finally(() => setLoading(false))
   }, [teamId])
 

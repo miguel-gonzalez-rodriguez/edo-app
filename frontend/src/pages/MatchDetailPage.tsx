@@ -22,10 +22,10 @@ export function MatchDetailPage() {
 
   const load = () =>
     getMatch(teamId, Number(matchId))
-      .then((r) => {
-        setMatch(r.data)
-        setScoreUs(String(r.data.score_us ?? ''))
-        setScoreThem(String(r.data.score_them ?? ''))
+      .then((match) => {
+        setMatch(match)
+        setScoreUs(String(match.score_us ?? ''))
+        setScoreThem(String(match.score_them ?? ''))
       })
       .finally(() => setLoading(false))
 

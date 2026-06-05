@@ -24,7 +24,7 @@ export function NewMatchPage() {
         date,
         location: location.trim() || undefined,
       })
-      navigate(`/matches/${res.data.id}?teamId=${teamId}`)
+      navigate(`/matches/${res.id}?teamId=${teamId}`)
     } catch {
       setError('Error al crear el partido')
     } finally {

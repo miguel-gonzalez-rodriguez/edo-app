@@ -11,6 +11,10 @@ import { TrainingPage } from './pages/TrainingPage'
 import { NewSessionPage } from './pages/NewSessionPage'
 import { SessionDetailPage } from './pages/SessionDetailPage'
 import { AttendancePage } from './pages/AttendancePage'
+import { MatchesPage } from './pages/MatchesPage'
+import { NewMatchPage } from './pages/NewMatchPage'
+import { MatchDetailPage } from './pages/MatchDetailPage'
+import { LiveMatchPage } from './pages/LiveMatchPage'
 import { ConfigPage } from './pages/ConfigPage'
 import { ProtectedRoute, AdminRoute } from './components/ProtectedRoute'
 import { AppShell } from './components/AppShell'
@@ -67,6 +71,10 @@ export function App() {
                   <Route path="/training/new" element={<NewSessionPage />} />
                   <Route path="/training/sessions/:sessionId" element={<SessionDetailPage />} />
                   <Route path="/training/sessions/:sessionId/attendance" element={<AttendancePage />} />
+                  <Route path="/matches" element={<MatchesPage />} />
+                  <Route path="/matches/new" element={<NewMatchPage />} />
+                  <Route path="/matches/:matchId" element={<MatchDetailPage />} />
+                  <Route path="/matches/:matchId/live" element={<LiveMatchPage />} />
                   <Route path="/config" element={<AdminRoute><ConfigPage /></AdminRoute>} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>

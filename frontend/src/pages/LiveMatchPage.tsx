@@ -40,12 +40,12 @@ export function LiveMatchPage() {
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    getMatch(teamId, Number(matchId)).then((r) => {
-      setMatch(r.data)
-      setScoreUs(String(r.data.score_us ?? ''))
-      setScoreThem(String(r.data.score_them ?? ''))
+    getMatch(teamId, Number(matchId)).then((match) => {
+      setMatch(match)
+      setScoreUs(String(match.score_us ?? ''))
+      setScoreThem(String(match.score_them ?? ''))
     })
-    getPlayers(teamId).then((r) => setPlayers(r.data))
+    getPlayers(teamId).then((players) => setPlayers(players))
   }, [matchId, teamId])
 
   const saveScore = () => {
