@@ -9,3 +9,6 @@ from app.models.exercise import (                     # noqa: F401
 from app.models.training import (                     # noqa: F401
     TrainingSession, SessionExercise, PlayerTrainingAttendance,
 )
+from app.models.match import (                        # noqa: F401
+    Match, MatchEvent, ShotAttempt,
+    EventType, ShotType, ShotZone)
