@@ -18,6 +18,7 @@ import { LiveMatchPage } from './pages/LiveMatchPage'
 import { ConfigPage } from './pages/ConfigPage'
 import { CoachesPage } from './pages/CoachesPage'
 import { SeasonsPage } from './pages/SeasonsPage'
+import { ConceptsPage } from './pages/ConceptsPage'
 import { StatsPage } from './pages/StatsPage'
 import { TeamStatsPage } from './pages/TeamStatsPage'
 import { PlayerStatsPage } from './pages/PlayerStatsPage'
@@ -83,6 +84,7 @@ export function App() {
                   <Route path="/config" element={<AdminRoute><ConfigPage /></AdminRoute>} />
                   <Route path="/config/coaches" element={<AdminRoute><CoachesPage /></AdminRoute>} />
                   <Route path="/config/seasons" element={<AdminRoute><SeasonsPage /></AdminRoute>} />
+                  <Route path="/config/concepts" element={<AdminRoute><ConceptsPage /></AdminRoute>} />
                   <Route path="/stats" element={<StatsPage />} />
                   <Route path="/stats/teams/:teamId" element={<TeamStatsPage />} />
                   <Route path="/stats/teams/:teamId/players/:playerId" element={<PlayerStatsPage />} />
