@@ -31,14 +31,18 @@ export function StatsPage() {
 
   useEffect(() => {
     if (isAdmin) {
-      getTeams().then(async (ts) => {
-        setTeams(ts)
-        const allMatches = await Promise.all(ts.map(t => getMatches(t.id)))
-        setTeamsWithStats(ts.map((team, i) => ({ team, ...calcTeamStats(allMatches[i]) })))
-        setLoading(false)
-      })
+      getTeams()
+        .then(async (ts) => {
+          const allMatches = await Promise.all(ts.map(t => getMatches(t.id)))
+          setTeamsWithStats(ts.map((team, i) => ({ team, ...calcTeamStats(allMatches[i]) })))
+        })
+        .catch(() => {})
+        .finally(() => setLoading(false))
     } else {
-      getTeams().then(ts => { setTeams(ts); setLoading(false) })
+      getTeams()
+        .then(ts => setTeams(ts))
+        .catch(() => {})
+        .finally(() => setLoading(false))
     }
   }, [isAdmin])
 
