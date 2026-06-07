@@ -22,3 +22,7 @@ export const getTeam = (id: number) => api.get<Team>(`/teams/${id}`)
 export const createTeam = (data: TeamCreate) => api.post<Team>('/teams', data)
 export const updateTeam = (id: number, data: Partial<TeamCreate>) => api.put<Team>(`/teams/${id}`, data)
 export const deleteTeam = (id: number) => api.delete<void>(`/teams/${id}`)
+export const assignCoach = (teamId: number, userId: number) =>
+  api.post<Team>(`/teams/${teamId}/coaches/${userId}`, {})
+export const removeCoach = (teamId: number, userId: number) =>
+  api.delete<Team>(`/teams/${teamId}/coaches/${userId}`)
