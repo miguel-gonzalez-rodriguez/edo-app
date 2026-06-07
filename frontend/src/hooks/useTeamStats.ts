@@ -37,6 +37,7 @@ function avg(total: number, games: number): number {
 
 export function useTeamStats(teamId: number, filter: StatsFilter) {
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<Error | null>(null)
   const [players, setPlayers] = useState<Player[]>([])
   const [matches, setMatches] = useState<MatchDetail[]>([])
   const [sessions, setSessions] = useState<TrainingSession[]>([])
@@ -49,6 +50,7 @@ export function useTeamStats(teamId: number, filter: StatsFilter) {
   })
 
   useEffect(() => {
+    let cancelled = false
     async function load() {
       setLoading(true)
       try {
@@ -134,8 +136,9 @@ export function useTeamStats(teamId: number, filter: StatsFilter) {
         })
 
         // Totales de equipo
-        const wins = matchDetails.filter(m => m.score_us! > m.score_them!).length
-        const losses = matchDetails.filter(m => m.score_us! < m.score_them!).length
+        const scoredDetails = matchDetails.filter(m => m.score_us !== null && m.score_them !== null)
+        const wins = scoredDetails.filter(m => m.score_us! > m.score_them!).length
+        const losses = scoredDetails.filter(m => m.score_us! < m.score_them!).length
         const ptsFor = matchDetails.reduce((s, m) => s + (m.score_us ?? 0), 0)
         const ptsAgainst = matchDetails.reduce((s, m) => s + (m.score_them ?? 0), 0)
         const n = matchDetails.length
@@ -143,24 +146,29 @@ export function useTeamStats(teamId: number, filter: StatsFilter) {
         let totalAtt = 0; let totalPoss = 0
         attMap.forEach(v => { totalAtt += v.attended; totalPoss += v.total })
 
-        setPlayers(playersData)
-        setMatches(matchDetails)
-        setSessions(sessionList)
-        setAttendanceByPlayer(attMap)
-        setStatsByPlayer(aggregated)
-        setShotsByPlayer(shotsMap)
-        setTeamTotals({
-          gamesPlayed: n, wins, losses,
-          ptsForPerGame: avg(ptsFor, n),
-          ptsAgainstPerGame: avg(ptsAgainst, n),
-          attendancePct: totalPoss > 0 ? Math.round((totalAtt / totalPoss) * 100) : 0,
-        })
+        if (!cancelled) {
+          setPlayers(playersData)
+          setMatches(matchDetails)
+          setSessions(sessionList)
+          setAttendanceByPlayer(attMap)
+          setStatsByPlayer(aggregated)
+          setShotsByPlayer(shotsMap)
+          setTeamTotals({
+            gamesPlayed: n, wins, losses,
+            ptsForPerGame: avg(ptsFor, n),
+            ptsAgainstPerGame: avg(ptsAgainst, n),
+            attendancePct: totalPoss > 0 ? Math.round((totalAtt / totalPoss) * 100) : 0,
+          })
+        }
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e : new Error(String(e)))
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     }
     load()
+    return () => { cancelled = true }
   }, [teamId, filter.type, filter.n])
 
-  return { loading, players, matches, sessions, attendanceByPlayer, statsByPlayer, shotsByPlayer, teamTotals }
+  return { loading, error, players, matches, sessions, attendanceByPlayer, statsByPlayer, shotsByPlayer, teamTotals }
 }
