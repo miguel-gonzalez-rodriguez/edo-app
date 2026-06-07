@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from typing import List
 from app.database import get_db
 from app.models.user import User, UserRole
@@ -55,6 +56,10 @@ def update_user(user_id: int, data: UserUpdate, db: Session = Depends(get_db), _
         raise HTTPException(status_code=404, detail="Usuario no encontrado")
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(user, field, value)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Email ya registrado")
     db.refresh(user)
     return user
