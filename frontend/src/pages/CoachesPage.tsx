@@ -10,34 +10,39 @@ export function CoachesPage() {
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
 
-  async function load() {
+  useEffect(() => {
+    Promise.all([getUsers(), getTeams()]).then(([c, t]) => {
+      setCoaches(c)
+      setTeams(t)
+      setLoading(false)
+    })
+  }, [])
+
+  async function reload() {
     const [c, t] = await Promise.all([getUsers(), getTeams()])
     setCoaches(c)
     setTeams(t)
-    setLoading(false)
   }
-
-  useEffect(() => { load() }, [])
 
   async function handleCreate(data: UserCreate) {
     await createUser(data)
     setShowForm(false)
-    load()
+    reload()
   }
 
   async function handleToggleActive(coach: User) {
     await updateUser(coach.id, { is_active: !coach.is_active })
-    load()
+    reload()
   }
 
   async function handleAssign(teamId: number, coachId: number) {
     await assignCoach(teamId, coachId)
-    load()
+    reload()
   }
 
   async function handleUnassign(teamId: number, coachId: number) {
     await removeCoach(teamId, coachId)
-    load()
+    reload()
   }
 
   if (loading) return <div className="p-4 text-slate-500">Cargando…</div>
