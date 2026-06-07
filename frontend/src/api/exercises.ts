@@ -39,6 +39,23 @@ export interface ExerciseCreate {
   is_shared?: boolean
 }
 
+export async function uploadImage(exerciseId: number, file: File): Promise<Exercise> {
+  const { useAuthStore } = await import('../store/auth')
+  const token = useAuthStore.getState().token
+  const form = new FormData()
+  form.append('file', file)
+  const resp = await fetch(`/api/exercises/${exerciseId}/images`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  })
+  if (!resp.ok) throw new Error('Error al subir imagen')
+  return resp.json()
+}
+
+export const deleteImage = (exerciseId: number, imageId: number) =>
+  import('./client').then(({ api }) => api.delete<Exercise>(`/exercises/${exerciseId}/images/${imageId}`))
+
 export const getExercises = (params?: { category?: ExerciseCategory; concept_id?: number }) => {
   const qs = new URLSearchParams()
   if (params?.category) qs.set('category', params.category)

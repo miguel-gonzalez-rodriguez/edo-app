@@ -5,6 +5,8 @@ import {
   createExercise,
   updateExercise,
   deleteExercise,
+  uploadImage,
+  deleteImage,
   type Exercise,
   type ExerciseCategory,
   CATEGORY_LABELS,
@@ -33,6 +35,7 @@ export function ExerciseDetailPage() {
   const [isShared, setIsShared] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const [uploading, setUploading] = useState(false)
 
   useEffect(() => {
     getConcepts().then(setConcepts)
@@ -209,11 +212,46 @@ export function ExerciseDetailPage() {
               </div>
             )}
           </div>
-          {exercise!.images.length > 0 && (
+          {(exercise!.images.length > 0 || canEdit) && (
             <div className="space-y-2">
               {exercise!.images.map((img) => (
-                <img key={img.id} src={img.url} alt="Diagrama" className="w-full rounded-xl object-contain max-h-64 bg-gray-100" />
+                <div key={img.id} className="relative">
+                  <img src={img.url} alt="Diagrama" className="w-full rounded-xl object-contain max-h-64 bg-gray-100" />
+                  {canEdit && (
+                    <button
+                      onClick={async () => {
+                        const updated = await deleteImage(exercise!.id, img.id)
+                        setExercise(updated)
+                      }}
+                      className="absolute top-2 right-2 bg-red-500 text-white rounded-full w-6 h-6 text-xs flex items-center justify-center"
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
               ))}
+              {canEdit && (
+                <label className={`flex items-center justify-center gap-2 w-full py-3 rounded-xl border-2 border-dashed border-gray-300 text-sm text-gray-500 cursor-pointer hover:border-blue-400 hover:text-blue-600 transition-colors ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0]
+                      if (!file) return
+                      setUploading(true)
+                      try {
+                        const updated = await uploadImage(exercise!.id, file)
+                        setExercise(updated)
+                      } finally {
+                        setUploading(false)
+                        e.target.value = ''
+                      }
+                    }}
+                  />
+                  {uploading ? 'Subiendo…' : '+ Añadir imagen'}
+                </label>
+              )}
             </div>
           )}
           {canEdit && (
