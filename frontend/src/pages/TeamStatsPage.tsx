@@ -5,6 +5,29 @@ import type { Player } from '../api/players'
 
 type RankingKey = 'ptsPerGame' | 'rebPerGame' | 'astPerGame'
 
+interface PlayerRowProps {
+  player: Player
+  value: string
+  onNavigate: () => void
+}
+
+function PlayerRow({ player, value, onNavigate }: PlayerRowProps) {
+  return (
+    <button
+      onClick={onNavigate}
+      className="w-full flex items-center justify-between py-2 px-3 rounded-lg hover:bg-slate-50 transition-colors"
+    >
+      <div className="flex items-center gap-3">
+        <span className="w-7 h-7 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center text-xs font-bold">
+          #{player.number}
+        </span>
+        <span className="text-sm font-medium text-slate-800">{player.name}</span>
+      </div>
+      <span className="text-sm text-slate-600 font-mono">{value}</span>
+    </button>
+  )
+}
+
 const RANKINGS: { key: RankingKey; title: string; unit: string }[] = [
   { key: 'ptsPerGame', title: 'Anotadores',   unit: 'pts/P' },
   { key: 'rebPerGame', title: 'Reboteadores', unit: 'reb/P' },
@@ -48,21 +71,6 @@ export function TeamStatsPage() {
       active ? 'bg-slate-800 text-white' : 'text-slate-500 hover:text-slate-700'
     }`
 
-  const PlayerRow = ({ player, value }: { player: Player; value: string }) => (
-    <button
-      onClick={() => navigate(`/stats/teams/${id}/players/${player.id}`)}
-      className="w-full flex items-center justify-between py-2 px-3 rounded-lg hover:bg-slate-50 transition-colors"
-    >
-      <div className="flex items-center gap-3">
-        <span className="w-7 h-7 bg-blue-100 text-blue-700 rounded-full flex items-center justify-center text-xs font-bold">
-          #{player.number}
-        </span>
-        <span className="text-sm font-medium text-slate-800">{player.name}</span>
-      </div>
-      <span className="text-sm text-slate-600 font-mono">{value}</span>
-    </button>
-  )
-
   const activeConfig = RANKINGS.find(r => r.key === activeRanking)!
 
   return (
@@ -105,7 +113,7 @@ export function TeamStatsPage() {
             {[
               { label: 'PJ',      value: String(teamTotals.gamesPlayed) },
               { label: 'V / D',   value: `${teamTotals.wins} / ${teamTotals.losses}` },
-              { label: 'Pts/P',   value: String(teamTotals.ptsForPerGame) },
+              { label: 'Pts/P',   value: teamTotals.ptsForPerGame.toFixed(1) },
               { label: '% Asist', value: `${teamTotals.attendancePct}%` },
             ].map(({ label, value }) => (
               <div key={label} className="bg-white rounded-xl border border-slate-200 p-3 text-center">
@@ -129,7 +137,14 @@ export function TeamStatsPage() {
               const value = stats
                 ? `${(stats[activeConfig.key] as number).toFixed(1)} ${activeConfig.unit}`
                 : '—'
-              return <PlayerRow key={player.id} player={player} value={value} />
+              return (
+                <PlayerRow
+                  key={player.id}
+                  player={player}
+                  value={value}
+                  onNavigate={() => navigate(`/stats/teams/${id}/players/${player.id}`)}
+                />
+              )
             })}
           </div>
         </>
