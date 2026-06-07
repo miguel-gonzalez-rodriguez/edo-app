@@ -60,6 +60,9 @@ export const removeExerciseFromSession = (
   seId: number
 ) => api.delete<TrainingSession>(`/teams/${teamId}/sessions/${sessionId}/exercises/${seId}`)
 
+export const reorderExercises = (teamId: number, sessionId: number, order: number[]) =>
+  api.patch<TrainingSession>(`/teams/${teamId}/sessions/${sessionId}/exercises/reorder`, { order })
+
 export const getAttendance = (teamId: number, sessionId: number) =>
   api.get<AttendanceRecord[]>(`/teams/${teamId}/sessions/${sessionId}/attendance`)
 

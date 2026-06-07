@@ -14,6 +14,7 @@ from app.schemas.training import (
     AddExerciseToSession,
     AttendanceBatch,
     AttendanceRead,
+    ReorderExercises,
     TrainingSessionCreate,
     TrainingSessionRead,
     TrainingSessionUpdate,
@@ -149,6 +150,25 @@ def remove_exercise(
     if not se or se.session_id != session_id:
         raise HTTPException(status_code=404)
     db.delete(se)
+    db.commit()
+    db.refresh(session)
+    return session
+
+
+@router.patch("/{session_id}/exercises/reorder", response_model=TrainingSessionRead)
+def reorder_exercises(
+    team_id: int,
+    session_id: int,
+    data: ReorderExercises,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _check_team_access(team_id, current_user, db)
+    session = _get_session_or_404(session_id, team_id, db)
+    se_map = {se.id: se for se in session.exercises}
+    for new_order, se_id in enumerate(data.order):
+        if se_id in se_map:
+            se_map[se_id].order = new_order
     db.commit()
     db.refresh(session)
     return session

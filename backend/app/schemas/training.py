@@ -44,6 +44,10 @@ class AddExerciseToSession(BaseModel):
     notes: Optional[str] = None
 
 
+class ReorderExercises(BaseModel):
+    order: List[int]  # IDs de SessionExercise en el nuevo orden
+
+
 class AttendanceRecord(BaseModel):
     player_id: int
     present: bool
