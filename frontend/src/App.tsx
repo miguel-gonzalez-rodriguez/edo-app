@@ -16,6 +16,9 @@ import { NewMatchPage } from './pages/NewMatchPage'
 import { MatchDetailPage } from './pages/MatchDetailPage'
 import { LiveMatchPage } from './pages/LiveMatchPage'
 import { ConfigPage } from './pages/ConfigPage'
+import { StatsPage } from './pages/StatsPage'
+import { TeamStatsPage } from './pages/TeamStatsPage'
+import { PlayerStatsPage } from './pages/PlayerStatsPage'
 import { ProtectedRoute, AdminRoute } from './components/ProtectedRoute'
 import { AppShell } from './components/AppShell'
 import { useOfflineStore } from './store/offline'
@@ -76,6 +79,9 @@ export function App() {
                   <Route path="/matches/:matchId" element={<MatchDetailPage />} />
                   <Route path="/matches/:matchId/live" element={<LiveMatchPage />} />
                   <Route path="/config" element={<AdminRoute><ConfigPage /></AdminRoute>} />
+                  <Route path="/stats" element={<StatsPage />} />
+                  <Route path="/stats/teams/:teamId" element={<TeamStatsPage />} />
+                  <Route path="/stats/teams/:teamId/players/:playerId" element={<PlayerStatsPage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
               </AppShell>
