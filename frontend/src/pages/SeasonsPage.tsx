@@ -15,7 +15,7 @@ export function SeasonsPage() {
   useEffect(() => {
     Promise.all([getClub(), getTeams()]).then(([c, t]) => {
       setClub(c)
-      setActiveSeason(c.active_season ?? '')
+      setActiveSeason(c?.active_season ?? '')
       setTeams(t)
       setLoading(false)
     })
