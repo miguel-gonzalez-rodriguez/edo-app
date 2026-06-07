@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
+from typing import List
 from app.database import get_db
 from app.models.user import User, UserRole
-from app.schemas.user import Token, UserCreate, UserRead
+from app.schemas.user import Token, UserCreate, UserRead, UserUpdate
 from app.security import hash_password, verify_password, create_access_token
 from app.deps import get_current_user, require_admin
 
@@ -37,6 +38,23 @@ def create_user(data: UserCreate, db: Session = Depends(get_db), _: User = Depen
         role=data.role,
     )
     db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.get("/users", response_model=List[UserRead])
+def list_users(db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    return db.query(User).filter(User.role == UserRole.coach).all()
+
+
+@router.put("/users/{user_id}", response_model=UserRead)
+def update_user(user_id: int, data: UserUpdate, db: Session = Depends(get_db), _: User = Depends(require_admin)):
+    user = db.get(User, user_id)
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    for field, value in data.model_dump(exclude_none=True).items():
+        setattr(user, field, value)
     db.commit()
     db.refresh(user)
     return user
