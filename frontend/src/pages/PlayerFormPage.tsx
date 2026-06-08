@@ -40,6 +40,8 @@ export function PlayerFormPage() {
     try {
       const updated = await uploadPhoto(tId, Number(playerId), file)
       setPhotoUrl(updated.photo_url)
+    } catch {
+      setError('Error al subir la foto')
     } finally {
       setUploading(false)
       e.target.value = ''

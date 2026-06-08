@@ -84,6 +84,21 @@ describe('PlayerFormPage — foto (modo edición)', () => {
     expect(playersApi.uploadPhoto).toHaveBeenCalledWith(1, 10, file)
   })
 
+  it('muestra error cuando uploadPhoto falla', async () => {
+    vi.mocked(playersApi.uploadPhoto).mockRejectedValue(new Error('Error al subir foto'))
+
+    renderEdit(mockPlayerNoPhoto)
+    await screen.findByText('Carlos García')
+
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['img'], 'foto.png', { type: 'image/png' })] } })
+
+    await waitFor(() => {
+      expect(screen.getByText('Error al subir la foto')).toBeInTheDocument()
+    })
+    expect(screen.getByText('Cambiar foto')).toBeInTheDocument()
+  })
+
   it('muestra "Subiendo…" mientras carga la foto', async () => {
     let resolve: (p: typeof mockPlayerWithPhoto) => void
     vi.mocked(playersApi.uploadPhoto).mockReturnValue(new Promise(r => { resolve = r }))
