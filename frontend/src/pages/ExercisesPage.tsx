@@ -25,7 +25,7 @@ export function ExercisesPage() {
   const isAdmin = useAuthStore((s) => s.isAdmin())
 
   useEffect(() => {
-    getConcepts().then(setConcepts)
+    getConcepts().then(setConcepts).catch(() => {})
   }, [])
 
   useEffect(() => {

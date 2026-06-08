@@ -55,7 +55,7 @@ export async function uploadImage(exerciseId: number, file: File): Promise<Exerc
 }
 
 export const deleteImage = (exerciseId: number, imageId: number) =>
-  import('./client').then(({ api }) => api.delete<Exercise>(`/exercises/${exerciseId}/images/${imageId}`))
+  api.delete<Exercise>(`/exercises/${exerciseId}/images/${imageId}`)
 
 export const getExercises = (params?: { category?: ExerciseCategory; concept_id?: number }) => {
   const qs = new URLSearchParams()
