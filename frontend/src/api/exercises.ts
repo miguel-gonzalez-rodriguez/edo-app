@@ -26,6 +26,7 @@ export interface Exercise {
   duration_min: number | null
   category: ExerciseCategory
   owner_id: number | null
+  owner_name: string | null
   concepts: Concept[]
   images: ExerciseImage[]
 }
