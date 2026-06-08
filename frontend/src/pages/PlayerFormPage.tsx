@@ -36,6 +36,7 @@ export function PlayerFormPage() {
   async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) return
+    setError('')
     setUploading(true)
     try {
       const updated = await uploadPhoto(tId, Number(playerId), file)
