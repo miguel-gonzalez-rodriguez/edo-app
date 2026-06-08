@@ -60,7 +60,7 @@ describe('SessionDetailPage — picker con filtros', () => {
     vi.clearAllMocks()
     vi.mocked(trainingApi.addExerciseToSession).mockResolvedValue({
       ...mockSession,
-      exercises: [{ id: 100, order: 0, exercise: mockExercises[0] }],
+      exercises: [{ id: 100, order: 0, exercise_id: 1, notes: null, exercise: mockExercises[0] }],
     })
   })
 

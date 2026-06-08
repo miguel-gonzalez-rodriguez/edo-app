@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react'
-import { vi, describe, it, expect } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { ShotHeatmap } from './ShotHeatmap'
 import type { ShotAttempt } from '../api/matches'
 

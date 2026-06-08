@@ -3,6 +3,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { PlayerFormPage } from './PlayerFormPage'
 import * as playersApi from '../api/players'
+import type { Player } from '../api/players'
 
 vi.mock('../api/players')
 vi.mock('react-router-dom', async () => ({
@@ -20,7 +21,7 @@ const mockPlayerNoPhoto = {
   photo_url: null,
 }
 
-function renderEdit(player = mockPlayerWithPhoto) {
+function renderEdit(player: Player = mockPlayerWithPhoto) {
   vi.mocked(playersApi.getPlayers).mockResolvedValue([player])
   return render(
     <MemoryRouter initialEntries={['/teams/1/players/10/edit']}>
