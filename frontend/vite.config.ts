@@ -29,6 +29,7 @@ export default defineConfig({
             options: {
               cacheName: 'uploads-cache',
               cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 60, maxAgeSeconds: 30 * 24 * 60 * 60 },
             },
           },
         ],
