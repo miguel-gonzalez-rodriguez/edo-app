@@ -37,28 +37,40 @@ export function SessionDetailPage() {
   useEffect(() => {
     getSession(teamId, Number(sessionId))
       .then(setSession)
+      .catch(() => {})
       .finally(() => setLoading(false))
   }, [teamId, sessionId])
 
   useEffect(() => {
     if (!showPicker) return
+    let cancelled = false
     getExercises({
       category: pickerCategory || undefined,
       concept_id: pickerConceptId ?? undefined,
-    }).then(setExercises).catch(() => {})
+    }).then((data) => {
+      if (!cancelled) setExercises(data)
+    }).catch(() => {})
+    return () => { cancelled = true }
   }, [showPicker, pickerCategory, pickerConceptId])
 
   function openPicker() {
-    getConcepts().then(setConcepts).catch(() => {})
+    if (concepts.length === 0) {
+      getConcepts().then(setConcepts).catch(() => {})
+    }
     setShowPicker(true)
   }
 
   async function handleAddExercise(exerciseId: number) {
     setAdding(exerciseId)
-    const updated = await addExerciseToSession(teamId, Number(sessionId), exerciseId)
-    setSession(updated)
-    setShowPicker(false)
-    setAdding(null)
+    try {
+      const updated = await addExerciseToSession(teamId, Number(sessionId), exerciseId)
+      setSession(updated)
+      setShowPicker(false)
+    } catch {
+      // keep picker open; adding state cleared by finally
+    } finally {
+      setAdding(null)
+    }
   }
 
   async function handleRemoveExercise(seId: number) {
@@ -81,6 +93,7 @@ export function SessionDetailPage() {
       setDragOverId(null)
       return
     }
+    const originalSession = session
     const sorted = [...session.exercises].sort((a, b) => a.order - b.order)
     const fromIdx = sorted.findIndex((s) => s.id === draggedId)
     const toIdx = sorted.findIndex((s) => s.id === targetId)
@@ -91,8 +104,12 @@ export function SessionDetailPage() {
     setSession({ ...session, exercises: reordered.map((s, i) => ({ ...s, order: i })) })
     setDraggedId(null)
     setDragOverId(null)
-    const updated = await reorderExercises(teamId, Number(sessionId), newOrder)
-    setSession(updated)
+    try {
+      const updated = await reorderExercises(teamId, Number(sessionId), newOrder)
+      setSession(updated)
+    } catch {
+      setSession(originalSession)
+    }
   }
 
   const filteredExercises = exercises.filter((ex) => {

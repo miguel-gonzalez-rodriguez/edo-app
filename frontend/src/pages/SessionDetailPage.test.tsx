@@ -134,4 +134,46 @@ describe('SessionDetailPage — picker con filtros', () => {
     })
     expect(screen.getByText('Ejercicios (1)')).toBeInTheDocument()
   })
+
+  it('los filtros persisten al cerrar y volver a abrir el picker', async () => {
+    renderPage()
+    await screen.findByText('+ Añadir')
+    await openPickerInTest()
+
+    fireEvent.click(screen.getByText('Técnica'))
+    await waitFor(() => {
+      expect(exercisesApi.getExercises).toHaveBeenCalledWith(
+        expect.objectContaining({ category: 'tecnica' })
+      )
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: '×' }))
+    expect(screen.queryByText('Añadir ejercicio')).not.toBeInTheDocument()
+
+    await openPickerInTest()
+
+    await waitFor(() => {
+      const calls = vi.mocked(exercisesApi.getExercises).mock.calls
+      expect(calls[calls.length - 1][0]).toEqual(
+        expect.objectContaining({ category: 'tecnica' })
+      )
+    })
+  })
+
+  it('libera el botón de añadir si addExerciseToSession falla', async () => {
+    vi.mocked(trainingApi.addExerciseToSession).mockRejectedValue(new Error('Network error'))
+
+    renderPage()
+    await screen.findByText('+ Añadir')
+    await openPickerInTest()
+    await screen.findByText('Tiro libre')
+
+    const addButton = screen.getByRole('button', { name: /tiro libre/i })
+    fireEvent.click(addButton)
+
+    await waitFor(() => {
+      expect(addButton).not.toBeDisabled()
+    })
+    expect(screen.getByText('Añadir ejercicio')).toBeInTheDocument()
+  })
 })
