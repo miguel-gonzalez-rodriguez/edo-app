@@ -92,6 +92,9 @@ describe('LiveMatchPage — offline handling', () => {
     fireEvent.click(screen.getByText('Reb'))
     await waitFor(() => expect(mockQueueEvent).toHaveBeenCalledOnce())
     expect(matchesApi.recordEvent).toHaveBeenCalledOnce()
+    expect(mockQueueEvent).toHaveBeenCalledWith({
+      teamId: 1, matchId: 1, player_id: 1, event_type: 'rebound', quarter: 1,
+    })
   })
 
   it('online + recordShot falla: llama a queueShot como fallback', async () => {
@@ -105,6 +108,9 @@ describe('LiveMatchPage — offline handling', () => {
     fireEvent.click(screen.getByText('✓ Anotado'))
     await waitFor(() => expect(mockQueueShot).toHaveBeenCalledOnce())
     expect(matchesApi.recordShot).toHaveBeenCalledOnce()
+    expect(mockQueueShot).toHaveBeenCalledWith({
+      teamId: 1, matchId: 1, player_id: 1, shot_type: 'free_throw', zone: null, made: true, quarter: 1,
+    })
   })
 
   it('online: evento guardado correctamente llama a recordEvent, no a queueEvent', async () => {
