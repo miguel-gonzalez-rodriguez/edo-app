@@ -25,3 +25,17 @@ export const updatePlayer = (teamId: number, playerId: number, data: Partial<Pla
   api.put<Player>(`/teams/${teamId}/players/${playerId}`, data)
 export const deletePlayer = (teamId: number, playerId: number) =>
   api.delete<void>(`/teams/${teamId}/players/${playerId}`)
+
+export async function uploadPhoto(teamId: number, playerId: number, file: File): Promise<Player> {
+  const { useAuthStore } = await import('../store/auth')
+  const token = useAuthStore.getState().token
+  const form = new FormData()
+  form.append('file', file)
+  const resp = await fetch(`/api/teams/${teamId}/players/${playerId}/photo`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  })
+  if (!resp.ok) throw new Error('Error al subir foto')
+  return resp.json()
+}

@@ -50,8 +50,11 @@ export function TeamDetailPage() {
       <div className="space-y-2">
         {players.map((player) => (
           <div key={player.id} className="bg-white rounded-xl p-3 flex items-center gap-3 shadow-sm border border-gray-100">
-            <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
-              {player.number}
+            <div className="w-10 h-10 rounded-full flex-shrink-0 overflow-hidden">
+              {player.photo_url
+                ? <img src={player.photo_url} alt={player.name} className="w-full h-full object-cover" />
+                : <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-sm">{player.number}</div>
+              }
             </div>
             <div className="flex-1 min-w-0">
               <p className="font-medium text-gray-900 truncate">{player.name}</p>
