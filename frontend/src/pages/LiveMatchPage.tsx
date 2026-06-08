@@ -5,6 +5,7 @@ import type { MatchDetail, ShotType, ShotZone, EventType } from '../api/matches'
 import { ZonePicker } from '../components/ZonePicker'
 import { getPlayers } from '../api/players'
 import type { Player } from '../api/players'
+import { useOfflineStore } from '../store/offline'
 
 type Step = 'player' | 'action' | 'zone' | 'result'
 
@@ -38,6 +39,7 @@ export function LiveMatchPage() {
   const [scoreUs, setScoreUs] = useState('')
   const [scoreThem, setScoreThem] = useState('')
   const [saving, setSaving] = useState(false)
+  const { queueEvent, queueShot } = useOfflineStore()
 
   useEffect(() => {
     getMatch(teamId, Number(matchId)).then((match) => {
@@ -68,11 +70,15 @@ export function LiveMatchPage() {
     if (!SHOT_TYPES.has(action)) {
       setSaving(true)
       try {
-        await recordEvent(teamId, Number(matchId), {
-          player_id: selectedPlayer!.id,
-          event_type: action as EventType,
-          quarter,
-        })
+        if (!navigator.onLine) {
+          queueEvent({ teamId, matchId: Number(matchId), player_id: selectedPlayer!.id, event_type: action as EventType, quarter })
+        } else {
+          try {
+            await recordEvent(teamId, Number(matchId), { player_id: selectedPlayer!.id, event_type: action as EventType, quarter })
+          } catch {
+            queueEvent({ teamId, matchId: Number(matchId), player_id: selectedPlayer!.id, event_type: action as EventType, quarter })
+          }
+        }
       } finally {
         setSaving(false)
         reset()
@@ -94,13 +100,15 @@ export function LiveMatchPage() {
   const handleResult = async (made: boolean) => {
     setSaving(true)
     try {
-      await recordShot(teamId, Number(matchId), {
-        player_id: selectedPlayer!.id,
-        shot_type: selectedAction as ShotType,
-        zone: selectedZone ?? undefined,
-        made,
-        quarter,
-      })
+      if (!navigator.onLine) {
+        queueShot({ teamId, matchId: Number(matchId), player_id: selectedPlayer!.id, shot_type: selectedAction as ShotType, zone: selectedZone, made, quarter })
+      } else {
+        try {
+          await recordShot(teamId, Number(matchId), { player_id: selectedPlayer!.id, shot_type: selectedAction as ShotType, zone: selectedZone ?? undefined, made, quarter })
+        } catch {
+          queueShot({ teamId, matchId: Number(matchId), player_id: selectedPlayer!.id, shot_type: selectedAction as ShotType, zone: selectedZone, made, quarter })
+        }
+      }
     } finally {
       setSaving(false)
       reset()
