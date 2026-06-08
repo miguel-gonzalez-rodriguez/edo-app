@@ -53,19 +53,10 @@ class ExerciseRead(BaseModel):
 
     model_config = {"from_attributes": True}
 
-    @model_validator(mode='before')
+    @model_validator(mode='wrap')
     @classmethod
-    def extract_owner_name(cls, data: Any) -> Any:
-        if not isinstance(data, dict):
-            return {
-                'id': data.id,
-                'name': data.name,
-                'description': data.description,
-                'duration_min': data.duration_min,
-                'category': data.category,
-                'owner_id': data.owner_id,
-                'owner_name': data.owner.name if data.owner else None,
-                'concepts': list(data.concepts),
-                'images': list(data.images),
-            }
-        return data
+    def extract_owner_name(cls, data: Any, handler: Any) -> 'ExerciseRead':
+        result = handler(data)
+        if not isinstance(data, dict) and hasattr(data, 'owner'):
+            result.owner_name = data.owner.name if data.owner else None
+        return result
