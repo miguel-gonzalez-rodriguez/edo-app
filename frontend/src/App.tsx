@@ -26,27 +26,42 @@ import { ProtectedRoute, AdminRoute } from './components/ProtectedRoute'
 import { AppShell } from './components/AppShell'
 import { useOfflineStore } from './store/offline'
 import { saveAttendance } from './api/training'
+import { recordEvent, recordShot } from './api/matches'
 
 function useSyncOffline() {
-  const { pendingAttendance, remove } = useOfflineStore()
+  const {
+    pendingAttendance, removeAttendance,
+    pendingEvents, removeEvent,
+    pendingShots, removeShot,
+  } = useOfflineStore()
 
   useEffect(() => {
     async function sync() {
       for (const item of pendingAttendance) {
         try {
           await saveAttendance(item.teamId, item.sessionId, item.records)
-          remove(item.id)
-        } catch {
-          // keep in queue, retry next time
-        }
+          removeAttendance(item.id)
+        } catch {}
+      }
+      for (const item of pendingEvents) {
+        try {
+          await recordEvent(item.teamId, item.matchId, { player_id: item.player_id, event_type: item.event_type, quarter: item.quarter })
+          removeEvent(item.id)
+        } catch {}
+      }
+      for (const item of pendingShots) {
+        try {
+          await recordShot(item.teamId, item.matchId, { player_id: item.player_id, shot_type: item.shot_type, zone: item.zone ?? undefined, made: item.made, quarter: item.quarter })
+          removeShot(item.id)
+        } catch {}
       }
     }
 
-    if (navigator.onLine && pendingAttendance.length > 0) sync()
-
+    const hasWork = pendingAttendance.length > 0 || pendingEvents.length > 0 || pendingShots.length > 0
+    if (navigator.onLine && hasWork) sync()
     window.addEventListener('online', sync)
     return () => window.removeEventListener('online', sync)
-  }, [pendingAttendance, remove])
+  }, [pendingAttendance, pendingEvents, pendingShots, removeAttendance, removeEvent, removeShot])
 }
 
 function AppWithSync() {
