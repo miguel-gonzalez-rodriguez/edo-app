@@ -26,11 +26,17 @@ function mockAuthStore() {
   )
 }
 
-function mockOfflineStore(pending = 0) {
+function mockOfflineStore(attendance = 0, events = 0, shots = 0) {
   vi.mocked(offlineStore.useOfflineStore).mockImplementation((sel: any) =>
     sel({
-      pendingAttendance: Array.from({ length: pending }, (_, i) => ({
+      pendingAttendance: Array.from({ length: attendance }, (_, i) => ({
         id: String(i), teamId: 1, sessionId: 1, records: [], timestamp: Date.now(),
+      })),
+      pendingEvents: Array.from({ length: events }, (_, i) => ({
+        id: String(i), teamId: 1, matchId: 1, player_id: 1, event_type: 'rebound', quarter: 1, timestamp: Date.now(),
+      })),
+      pendingShots: Array.from({ length: shots }, (_, i) => ({
+        id: String(i), teamId: 1, matchId: 1, player_id: 1, shot_type: 'two', zone: null, made: true, quarter: 1, timestamp: Date.now(),
       })),
       queue: vi.fn(),
       remove: vi.fn(),
@@ -69,6 +75,12 @@ describe('DashboardPage', () => {
     mockOfflineStore(3)
     render(<MemoryRouter><DashboardPage /></MemoryRouter>)
     expect(await screen.findByText(/3 acciones pendientes de sincronizar/)).toBeInTheDocument()
+  })
+
+  it('suma eventos y tiros pendientes en el banner', async () => {
+    mockOfflineStore(1, 2, 1)
+    render(<MemoryRouter><DashboardPage /></MemoryRouter>)
+    expect(await screen.findByText(/4 acciones pendientes de sincronizar/)).toBeInTheDocument()
   })
 
   it('muestra "sin sesiones" cuando no hay próximas sesiones', async () => {

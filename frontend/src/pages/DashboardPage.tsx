@@ -24,7 +24,7 @@ export function DashboardPage() {
   const navigate     = useNavigate()
   const user         = useAuthStore((s) => s.user)
   const logout       = useAuthStore((s) => s.logout)
-  const pendingCount = useOfflineStore((s) => s.pendingAttendance.length)
+  const pendingCount = useOfflineStore((s) => s.pendingAttendance.length + s.pendingEvents.length + s.pendingShots.length)
 
   const [loading,     setLoading]     = useState(true)
   const [error,       setError]       = useState<string | null>(null)
