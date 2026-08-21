@@ -54,3 +54,15 @@ class PlayerTrainingAttendance(Base):
 
     session: Mapped["TrainingSession"] = relationship(back_populates="attendance")
     player: Mapped["Player"] = relationship()
+
+    @property
+    def player_name(self) -> str:
+        return self.player.name
+
+    @property
+    def player_number(self) -> int:
+        return self.player.number
+
+    @property
+    def player_team_id(self) -> int:
+        return self.player.team_id

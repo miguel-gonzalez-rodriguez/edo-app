@@ -63,5 +63,8 @@ class AttendanceRead(BaseModel):
     player_id: int
     present: bool
     notes: Optional[str] = None
+    player_name: str
+    player_number: int
+    player_team_id: int
 
     model_config = {"from_attributes": True}

@@ -152,3 +152,17 @@ def test_coach_cannot_access_unassigned_team_sessions(client, coach_token, team)
         headers={"Authorization": f"Bearer {coach_token}"},
     )
     assert resp.status_code == 403
+
+
+def test_attendance_includes_player_name_number_and_team(client, admin_token, session, team, players):
+    resp = client.get(
+        f"/teams/{team.id}/sessions/{session.id}/attendance",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    by_id = {r["player_id"]: r for r in body}
+    assert by_id[players[0].id]["player_name"] == "Jugador 1"
+    assert by_id[players[0].id]["player_number"] == 4
+    assert by_id[players[0].id]["player_team_id"] == team.id
+    assert by_id[players[1].id]["player_name"] == "Jugador 2"
