@@ -113,3 +113,22 @@ export const updateEvaluation = (
 ) => api.put<PlayerEvaluation>(`/teams/${teamId}/players/${playerId}/evaluations/${evaluationId}`, data)
 export const deleteEvaluation = (teamId: number, playerId: number, evaluationId: number) =>
   api.delete<void>(`/teams/${teamId}/players/${playerId}/evaluations/${evaluationId}`)
+
+export interface PlayerSearchResult {
+  id: number
+  name: string
+  number: number
+  team_id: number
+  team_name: string
+}
+
+export interface AttendanceSummary {
+  attended: number
+  total: number
+}
+
+export const searchPlayers = (q: string) =>
+  api.get<PlayerSearchResult[]>(`/players/search?q=${encodeURIComponent(q)}`)
+
+export const getAttendanceSummary = (playerId: number) =>
+  api.get<AttendanceSummary>(`/players/${playerId}/attendance-summary`)

@@ -23,6 +23,9 @@ export interface AttendanceRecord {
   player_id: number
   present: boolean
   notes: string | null
+  player_name: string
+  player_number: number
+  player_team_id: number
 }
 
 export const getSessions = (teamId: number) =>
@@ -74,3 +77,9 @@ export const saveAttendance = (
   api.put<AttendanceRecord[]>(`/teams/${teamId}/sessions/${sessionId}/attendance`, {
     records,
   })
+
+export const addGuestAttendance = (teamId: number, sessionId: number, playerId: number) =>
+  api.post<AttendanceRecord[]>(`/teams/${teamId}/sessions/${sessionId}/attendance/${playerId}`, {})
+
+export const removeAttendance = (teamId: number, sessionId: number, playerId: number) =>
+  api.delete<void>(`/teams/${teamId}/sessions/${sessionId}/attendance/${playerId}`)
