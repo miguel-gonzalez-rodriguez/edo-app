@@ -6,6 +6,7 @@ const navItems = [
   { to: '/teams', label: 'Equipos', icon: '👥', exact: false },
   { to: '/training', label: 'Entrenos', icon: '📋', exact: false },
   { to: '/matches', label: 'Partidos', icon: '🏆', exact: false },
+  { to: '/players', label: 'Jugadores', icon: '🎯', exact: false },
   { to: '/stats', label: 'Stats', icon: '📊', exact: false },
 ]
 

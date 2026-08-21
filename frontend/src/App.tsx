@@ -6,6 +6,7 @@ import { TeamsPage } from './pages/TeamsPage'
 import { TeamDetailPage } from './pages/TeamDetailPage'
 import { PlayerFormPage } from './pages/PlayerFormPage'
 import { PlayerDetailPage } from './pages/PlayerDetailPage'
+import { PlayersPage } from './pages/PlayersPage'
 import { ExercisesPage } from './pages/ExercisesPage'
 import { ExerciseDetailPage } from './pages/ExerciseDetailPage'
 import { TrainingPage } from './pages/TrainingPage'
@@ -88,6 +89,8 @@ export function App() {
                   <Route path="/teams/:teamId/players/:playerId" element={<PlayerDetailPage />} />
                   <Route path="/teams/:teamId/players/new" element={<PlayerFormPage />} />
                   <Route path="/teams/:teamId/players/:playerId/edit" element={<PlayerFormPage />} />
+                  <Route path="/players" element={<PlayersPage />} />
+                  <Route path="/players/new" element={<PlayerFormPage />} />
                   <Route path="/exercises" element={<ExercisesPage />} />
                   <Route path="/exercises/:exerciseId" element={<ExerciseDetailPage />} />
                   <Route path="/training" element={<TrainingPage />} />
