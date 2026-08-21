@@ -53,7 +53,7 @@ class PlayerTrainingAttendance(Base):
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     session: Mapped["TrainingSession"] = relationship(back_populates="attendance")
-    player: Mapped["Player"] = relationship()
+    player: Mapped["Player"] = relationship(lazy="selectin")
 
     @property
     def player_name(self) -> str:
