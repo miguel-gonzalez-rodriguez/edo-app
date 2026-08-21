@@ -4,14 +4,11 @@ import {
   getEvaluations, createEvaluation, updateEvaluation, deleteEvaluation,
   type PlayerEvaluation,
 } from '../api/players'
+import { todayISO } from '../utils/date'
 
 interface Props {
   teamId: number
   playerId: number
-}
-
-function todayISO() {
-  return new Date().toISOString().slice(0, 10)
 }
 
 export function PlayerEvaluationsPanel({ teamId, playerId }: Props) {

@@ -1,18 +1,15 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts'
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, Legend } from 'recharts'
 import {
   getMeasurements, createMeasurement, updateMeasurement, deleteMeasurement,
   type PlayerMeasurement,
 } from '../api/players'
+import { todayISO } from '../utils/date'
 
 interface Props {
   teamId: number
   playerId: number
-}
-
-function todayISO() {
-  return new Date().toISOString().slice(0, 10)
 }
 
 export function PlayerMeasurementsPanel({ teamId, playerId }: Props) {
@@ -125,10 +122,12 @@ export function PlayerMeasurementsPanel({ teamId, playerId }: Props) {
           <ResponsiveContainer width="100%" height={160}>
             <LineChart data={chartData}>
               <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} width={28} />
+              <YAxis yAxisId="height" tick={{ fontSize: 11 }} width={28} />
+              <YAxis yAxisId="weight" orientation="right" tick={{ fontSize: 11 }} width={28} />
               <Tooltip />
-              <Line type="monotone" dataKey="height" stroke="#2563eb" strokeWidth={2} dot={{ r: 3 }} name="Altura" />
-              <Line type="monotone" dataKey="weight" stroke="#16a34a" strokeWidth={2} dot={{ r: 3 }} name="Peso" />
+              <Legend />
+              <Line yAxisId="height" type="monotone" dataKey="height" stroke="#2563eb" strokeWidth={2} dot={{ r: 3 }} name="Altura" />
+              <Line yAxisId="weight" type="monotone" dataKey="weight" stroke="#16a34a" strokeWidth={2} dot={{ r: 3 }} name="Peso" />
             </LineChart>
           </ResponsiveContainer>
         </div>
