@@ -12,16 +12,23 @@ export function GuestPlayerSearch({ onSelect, excludeIds = EMPTY_EXCLUDE_IDS }: 
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<PlayerSearchResult[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(false)
 
   useEffect(() => {
     if (query.trim().length < 2) {
       setResults([])
+      setError(false)
       return
     }
     setLoading(true)
+    setError(false)
     const handle = setTimeout(() => {
       searchPlayers(query.trim())
         .then((players) => setResults(players.filter((p) => !excludeIds.includes(p.id))))
+        .catch(() => {
+          setResults([])
+          setError(true)
+        })
         .finally(() => setLoading(false))
     }, 300)
     return () => clearTimeout(handle)
@@ -51,7 +58,10 @@ export function GuestPlayerSearch({ onSelect, excludeIds = EMPTY_EXCLUDE_IDS }: 
           ))}
         </div>
       )}
-      {!loading && query.trim().length >= 2 && results.length === 0 && (
+      {!loading && error && (
+        <p className="text-xs text-red-500">Error al buscar</p>
+      )}
+      {!loading && !error && query.trim().length >= 2 && results.length === 0 && (
         <p className="text-xs text-gray-400">Sin resultados</p>
       )}
     </div>

@@ -72,4 +72,14 @@ describe('GuestPlayerSearch', () => {
     await screen.findByRole('button', { name: /Ana López/ })
     expect(screen.queryByRole('button', { name: /Ana Ruiz/ })).not.toBeInTheDocument()
   })
+
+  it('muestra un estado de error distinto de "sin resultados" si falla la búsqueda', async () => {
+    vi.mocked(playersApi.searchPlayers).mockRejectedValue(new Error('network error'))
+    render(<GuestPlayerSearch onSelect={vi.fn()} />)
+    fireEvent.change(screen.getByPlaceholderText('Buscar jugador por nombre…'), { target: { value: 'Ana' } })
+    vi.advanceTimersByTime(300)
+
+    await waitFor(() => expect(screen.getByText('Error al buscar')).toBeInTheDocument())
+    expect(screen.queryByText('Sin resultados')).not.toBeInTheDocument()
+  })
 })
