@@ -49,7 +49,11 @@ export function TeamDetailPage() {
 
       <div className="space-y-2">
         {players.map((player) => (
-          <div key={player.id} className="bg-white rounded-xl p-3 flex items-center gap-3 shadow-sm border border-gray-100">
+          <div
+            key={player.id}
+            onClick={() => navigate(`/teams/${id}/players/${player.id}`)}
+            className="bg-white rounded-xl p-3 flex items-center gap-3 shadow-sm border border-gray-100 cursor-pointer"
+          >
             <div className="w-10 h-10 rounded-full flex-shrink-0 overflow-hidden">
               {player.photo_url
                 ? <img src={player.photo_url} alt={player.name} className="w-full h-full object-cover" />
@@ -60,14 +64,14 @@ export function TeamDetailPage() {
               <p className="font-medium text-gray-900 truncate">{player.name}</p>
               <p className="text-xs text-gray-500">{player.position ?? 'Sin posición'}</p>
             </div>
-            <div className="flex gap-2">
-              <button onClick={() => navigate(`/teams/${id}/players/${player.id}/edit`)}
-                className="text-blue-600 text-sm px-2 py-1">Editar</button>
-              {isAdmin && (
-                <button onClick={() => handleDeletePlayer(player.id)}
-                  className="text-red-500 text-sm px-2 py-1">Baja</button>
-              )}
-            </div>
+            {isAdmin && (
+              <button
+                onClick={(e) => { e.stopPropagation(); handleDeletePlayer(player.id) }}
+                className="text-red-500 text-sm px-2 py-1"
+              >
+                Baja
+              </button>
+            )}
           </div>
         ))}
         {players.length === 0 && (
