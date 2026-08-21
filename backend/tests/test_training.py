@@ -166,3 +166,94 @@ def test_attendance_includes_player_name_number_and_team(client, admin_token, se
     assert by_id[players[0].id]["player_number"] == 4
     assert by_id[players[0].id]["player_team_id"] == team.id
     assert by_id[players[1].id]["player_name"] == "Jugador 2"
+
+
+@pytest.fixture
+def other_team(db):
+    t = Team(name="Infantil 2012", category="infantil", gender=TeamGender.masculino, season="2024-25")
+    db.add(t)
+    db.commit()
+    db.refresh(t)
+    return t
+
+
+@pytest.fixture
+def guest_player(db, other_team):
+    p = Player(name="Invitado", number=99, team_id=other_team.id)
+    db.add(p)
+    db.commit()
+    db.refresh(p)
+    return p
+
+
+def test_add_guest_attendance(client, admin_token, session, team, guest_player):
+    resp = client.post(
+        f"/teams/{team.id}/sessions/{session.id}/attendance/{guest_player.id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    guest_record = next(r for r in resp.json() if r["player_id"] == guest_player.id)
+    assert guest_record["present"] is False
+    assert guest_record["player_team_id"] == guest_player.team_id
+    assert guest_record["player_team_id"] != team.id
+
+
+def test_add_guest_attendance_is_idempotent(client, admin_token, session, team, guest_player):
+    client.post(
+        f"/teams/{team.id}/sessions/{session.id}/attendance/{guest_player.id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    resp = client.post(
+        f"/teams/{team.id}/sessions/{session.id}/attendance/{guest_player.id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    guest_records = [r for r in resp.json() if r["player_id"] == guest_player.id]
+    assert len(guest_records) == 1
+
+
+def test_add_guest_attendance_player_not_found(client, admin_token, session, team):
+    resp = client.post(
+        f"/teams/{team.id}/sessions/{session.id}/attendance/999999",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 404
+
+
+def test_remove_guest_attendance(client, admin_token, session, team, guest_player, db):
+    from app.models.training import PlayerTrainingAttendance
+    client.post(
+        f"/teams/{team.id}/sessions/{session.id}/attendance/{guest_player.id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    resp = client.delete(
+        f"/teams/{team.id}/sessions/{session.id}/attendance/{guest_player.id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 204
+    db.expire_all()
+    remaining = (
+        db.query(PlayerTrainingAttendance)
+        .filter(
+            PlayerTrainingAttendance.session_id == session.id,
+            PlayerTrainingAttendance.player_id == guest_player.id,
+        )
+        .all()
+    )
+    assert remaining == []
+
+
+def test_remove_attendance_not_found(client, admin_token, session, team):
+    resp = client.delete(
+        f"/teams/{team.id}/sessions/{session.id}/attendance/999999",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 404
+
+
+def test_coach_cannot_add_guest_to_unassigned_team_session(client, coach_token, session, team, guest_player):
+    resp = client.post(
+        f"/teams/{team.id}/sessions/{session.id}/attendance/{guest_player.id}",
+        headers={"Authorization": f"Bearer {coach_token}"},
+    )
+    assert resp.status_code == 403

@@ -230,3 +230,42 @@ def save_attendance(
     db.commit()
     db.refresh(session)
     return session.attendance
+
+
+@router.post("/{session_id}/attendance/{player_id}", response_model=List[AttendanceRead])
+def add_guest_attendance(
+    team_id: int,
+    session_id: int,
+    player_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _check_team_access(team_id, current_user, db)
+    session = _get_session_or_404(session_id, team_id, db)
+    player = db.get(Player, player_id)
+    if not player or not player.is_active:
+        raise HTTPException(status_code=404, detail="Jugador no encontrado")
+    existing = next((a for a in session.attendance if a.player_id == player_id), None)
+    if not existing:
+        record = PlayerTrainingAttendance(session_id=session_id, player_id=player_id, present=False)
+        db.add(record)
+        db.commit()
+        db.refresh(session)
+    return session.attendance
+
+
+@router.delete("/{session_id}/attendance/{player_id}", status_code=204)
+def remove_attendance(
+    team_id: int,
+    session_id: int,
+    player_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _check_team_access(team_id, current_user, db)
+    session = _get_session_or_404(session_id, team_id, db)
+    record = next((a for a in session.attendance if a.player_id == player_id), None)
+    if not record:
+        raise HTTPException(status_code=404, detail="Registro de asistencia no encontrado")
+    db.delete(record)
+    db.commit()
