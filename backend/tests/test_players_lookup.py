@@ -128,3 +128,76 @@ def test_coach_cannot_view_attendance_summary_of_unassigned_player(client, coach
         headers={"Authorization": f"Bearer {coach_token}"},
     )
     assert resp.status_code == 403
+
+
+def test_transfer_player_updates_team_and_creates_history(client, admin_token, db, player_a, team_b):
+    resp = client.post(
+        f"/players/{player_a.id}/transfer",
+        json={"team_id": team_b.id},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["team_id"] == team_b.id
+
+    from app.models.player import PlayerTeamHistory
+    history = db.query(PlayerTeamHistory).filter(PlayerTeamHistory.player_id == player_a.id).all()
+    assert len(history) == 1
+    assert history[0].team_id == team_b.id
+
+
+def test_transfer_player_with_explicit_date(client, admin_token, player_a, team_b):
+    resp = client.post(
+        f"/players/{player_a.id}/transfer",
+        json={"team_id": team_b.id, "date": "2026-01-15"},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+
+
+def test_transfer_player_rejects_date_before_last_history(client, admin_token, player_a, team_b):
+    client.post(
+        f"/players/{player_a.id}/transfer",
+        json={"team_id": team_b.id, "date": "2026-01-15"},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    resp = client.post(
+        f"/players/{player_a.id}/transfer",
+        json={"team_id": team_b.id, "date": "2026-01-01"},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 422
+
+
+def test_transfer_player_rejects_inactive_team(client, admin_token, db, player_a, team_b):
+    team_b.is_active = False
+    db.commit()
+    resp = client.post(
+        f"/players/{player_a.id}/transfer",
+        json={"team_id": team_b.id},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 404
+
+
+def test_transfer_player_not_found(client, admin_token, team_b):
+    resp = client.post(
+        "/players/999999/transfer",
+        json={"team_id": team_b.id},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 404
+
+
+def test_coach_cannot_transfer_player_even_if_coaches_the_team(client, coach_token, coach_user, db, player_a, team_a, team_b):
+    from app.models.user import User
+    from app.models.team import Team as TeamModel
+    coach = db.get(User, coach_user.id)
+    team_obj = db.get(TeamModel, team_a.id)
+    team_obj.coaches.append(coach)
+    db.commit()
+    resp = client.post(
+        f"/players/{player_a.id}/transfer",
+        json={"team_id": team_b.id},
+        headers={"Authorization": f"Bearer {coach_token}"},
+    )
+    assert resp.status_code == 403

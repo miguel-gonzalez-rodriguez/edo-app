@@ -132,3 +132,8 @@ class PlayerTeamHistoryRead(BaseModel):
     team_name: Optional[str] = None
     start_date: Optional[datetime.date] = None
     end_date: Optional[datetime.date] = None
+
+
+class PlayerTransferRequest(BaseModel):
+    team_id: int
+    date: Optional[datetime.date] = None

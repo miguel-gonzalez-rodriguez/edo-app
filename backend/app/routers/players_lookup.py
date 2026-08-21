@@ -1,15 +1,18 @@
 from typing import List
+import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.deps import get_current_user
-from app.models.player import Player
+from app.deps import get_current_user, require_admin
+from app.models.player import Player, PlayerTeamHistory
 from app.models.team import Team
 from app.models.training import PlayerTrainingAttendance
 from app.models.user import User, UserRole
-from app.schemas.player import PlayerAttendanceSummary, PlayerSearchResult
+from app.schemas.player import (
+    PlayerAttendanceSummary, PlayerRead, PlayerSearchResult, PlayerTransferRequest,
+)
 
 router = APIRouter(prefix="/players", tags=["players"])
 
@@ -69,3 +72,39 @@ def get_attendance_summary(
     total = len(records)
     attended = sum(1 for r in records if r.present)
     return PlayerAttendanceSummary(attended=attended, total=total)
+
+
+@router.post("/{player_id}/transfer", response_model=PlayerRead)
+def transfer_player(
+    player_id: int,
+    data: PlayerTransferRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_admin),
+):
+    player = db.get(Player, player_id)
+    if not player or not player.is_active:
+        raise HTTPException(status_code=404, detail="Jugador no encontrado")
+    team = db.get(Team, data.team_id)
+    if not team or not team.is_active:
+        raise HTTPException(status_code=404, detail="Equipo no encontrado")
+
+    transfer_date = data.date or datetime.date.today()
+    last_history = (
+        db.query(PlayerTeamHistory)
+        .filter(PlayerTeamHistory.player_id == player_id)
+        .order_by(PlayerTeamHistory.start_date.desc())
+        .first()
+    )
+    if last_history and transfer_date < last_history.start_date:
+        raise HTTPException(
+            status_code=422, detail="La fecha no puede ser anterior al último traslado"
+        )
+
+    player.team_id = team.id
+    db.add(PlayerTeamHistory(
+        player_id=player_id, team_id=team.id,
+        start_date=transfer_date, created_by_id=current_user.id,
+    ))
+    db.commit()
+    db.refresh(player)
+    return player
