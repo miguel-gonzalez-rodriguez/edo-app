@@ -90,6 +90,19 @@ class PlayerMeasurementRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class PlayerSearchResult(BaseModel):
+    id: int
+    name: str
+    number: int
+    team_id: int
+    team_name: str
+
+
+class PlayerAttendanceSummary(BaseModel):
+    attended: int
+    total: int
+
+
 class PlayerEvaluationCreate(BaseModel):
     date: Optional[datetime.date] = None
     score: int = Field(ge=1, le=5)

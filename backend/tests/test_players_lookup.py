@@ -1,0 +1,130 @@
+import datetime
+import pytest
+from app.models.team import Team, TeamGender
+from app.models.player import Player
+from app.models.training import TrainingSession, PlayerTrainingAttendance
+
+
+@pytest.fixture
+def team_a(db):
+    t = Team(name="Cadete A", category="cadete", gender=TeamGender.masculino, season="2024-25")
+    db.add(t)
+    db.commit()
+    db.refresh(t)
+    return t
+
+
+@pytest.fixture
+def team_b(db):
+    t = Team(name="Infantil B", category="infantil", gender=TeamGender.femenino, season="2024-25")
+    db.add(t)
+    db.commit()
+    db.refresh(t)
+    return t
+
+
+@pytest.fixture
+def player_a(db, team_a):
+    p = Player(name="Ana Ruiz", number=5, team_id=team_a.id)
+    db.add(p)
+    db.commit()
+    db.refresh(p)
+    return p
+
+
+@pytest.fixture
+def player_b(db, team_b):
+    p = Player(name="Ana López", number=8, team_id=team_b.id)
+    db.add(p)
+    db.commit()
+    db.refresh(p)
+    return p
+
+
+def test_search_players_across_teams(client, admin_token, player_a, player_b):
+    resp = client.get(
+        "/players/search?q=Ana",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    names = {r["name"] for r in resp.json()}
+    assert names == {"Ana Ruiz", "Ana López"}
+    team_names = {r["team_name"] for r in resp.json()}
+    assert team_names == {"Cadete A", "Infantil B"}
+
+
+def test_search_players_filters_by_query(client, admin_token, player_a, player_b):
+    resp = client.get(
+        "/players/search?q=Ruiz",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    assert len(resp.json()) == 1
+    assert resp.json()[0]["name"] == "Ana Ruiz"
+
+
+def test_search_players_empty_query_returns_empty(client, admin_token, player_a):
+    resp = client.get(
+        "/players/search",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    assert resp.json() == []
+
+
+def test_search_players_excludes_inactive_team(client, admin_token, db, player_a, team_b, player_b):
+    team_b.is_active = False
+    db.commit()
+    resp = client.get(
+        "/players/search?q=Ana",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    names = {r["name"] for r in resp.json()}
+    assert names == {"Ana Ruiz"}
+
+
+def test_coach_can_search_players_of_unassigned_team(client, coach_token, player_a):
+    resp = client.get(
+        "/players/search?q=Ana",
+        headers={"Authorization": f"Bearer {coach_token}"},
+    )
+    assert resp.status_code == 200
+    assert len(resp.json()) == 1
+
+
+def test_attendance_summary_aggregates_across_teams(client, admin_token, db, player_a, team_a, team_b):
+    session_a = TrainingSession(team_id=team_a.id, date=datetime.date(2024, 10, 1))
+    session_b = TrainingSession(team_id=team_b.id, date=datetime.date(2024, 10, 2))
+    db.add_all([session_a, session_b])
+    db.commit()
+    db.refresh(session_a)
+    db.refresh(session_b)
+    db.add_all([
+        PlayerTrainingAttendance(session_id=session_a.id, player_id=player_a.id, present=True),
+        PlayerTrainingAttendance(session_id=session_b.id, player_id=player_a.id, present=False),
+    ])
+    db.commit()
+
+    resp = client.get(
+        f"/players/{player_a.id}/attendance-summary",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    assert resp.json() == {"attended": 1, "total": 2}
+
+
+def test_attendance_summary_player_not_found(client, admin_token):
+    resp = client.get(
+        "/players/999999/attendance-summary",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 404
+
+
+def test_coach_cannot_view_attendance_summary_of_unassigned_player(client, coach_token, player_a):
+    resp = client.get(
+        f"/players/{player_a.id}/attendance-summary",
+        headers={"Authorization": f"Bearer {coach_token}"},
+    )
+    assert resp.status_code == 403
