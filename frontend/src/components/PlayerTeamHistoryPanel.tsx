@@ -20,7 +20,7 @@ export function PlayerTeamHistoryPanel({ playerId, isAdmin, currentTeamId, onTra
 
   const load = () => getTeamHistory(playerId).then(setHistory).finally(() => setLoading(false))
 
-  useEffect(() => { load() }, [playerId])
+  useEffect(() => { load() }, [playerId, currentTeamId])
 
   async function openTransfer() {
     setShowTransfer(true)

@@ -52,4 +52,20 @@ describe('PlayerTeamHistoryPanel', () => {
     })
     expect(onTransferred).toHaveBeenCalledWith(3)
   })
+
+  it('refresca el historial cuando cambia el equipo actual tras un traslado', async () => {
+    const { rerender } = render(
+      <PlayerTeamHistoryPanel playerId={10} isAdmin={false} currentTeamId={1} onTransferred={vi.fn()} />
+    )
+    await screen.findByText('Infantil B')
+    expect(playersApi.getTeamHistory).toHaveBeenCalledTimes(1)
+
+    rerender(
+      <PlayerTeamHistoryPanel playerId={10} isAdmin={false} currentTeamId={2} onTransferred={vi.fn()} />
+    )
+
+    await waitFor(() => {
+      expect(playersApi.getTeamHistory).toHaveBeenCalledTimes(2)
+    })
+  })
 })
