@@ -1,0 +1,101 @@
+import { useEffect, useState } from 'react'
+import { useParams, useNavigate, Link } from 'react-router-dom'
+import { getPlayers, type Player } from '../api/players'
+import { PlayerMeasurementsPanel } from '../components/PlayerMeasurementsPanel'
+import { PlayerEvaluationsPanel } from '../components/PlayerEvaluationsPanel'
+import { PlayerStatsPage } from './PlayerStatsPage'
+
+type Tab = 'datos' | 'mediciones' | 'evaluaciones' | 'stats'
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'datos', label: 'Datos' },
+  { id: 'mediciones', label: 'Mediciones' },
+  { id: 'evaluaciones', label: 'Evaluaciones' },
+  { id: 'stats', label: 'Stats' },
+]
+
+function DataRow({ label, value }: { label: string; value: string | null }) {
+  if (!value) return null
+  return (
+    <div className="flex justify-between py-2 border-b border-gray-100 last:border-0">
+      <span className="text-sm text-gray-500">{label}</span>
+      <span className="text-sm text-gray-800 font-medium">{value}</span>
+    </div>
+  )
+}
+
+export function PlayerDetailPage() {
+  const { teamId, playerId } = useParams<{ teamId: string; playerId: string }>()
+  const navigate = useNavigate()
+  const tId = Number(teamId)
+  const pId = Number(playerId)
+
+  const [player, setPlayer] = useState<Player | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [tab, setTab] = useState<Tab>('datos')
+
+  useEffect(() => {
+    getPlayers(tId)
+      .then((players) => setPlayer(players.find((p) => p.id === pId) ?? null))
+      .finally(() => setLoading(false))
+  }, [tId, pId])
+
+  if (loading) return <div className="p-4 text-center text-gray-500">Cargando...</div>
+  if (!player) return <div className="p-4 text-center text-red-500">Jugador no encontrado</div>
+
+  return (
+    <div className="p-4 max-w-lg mx-auto space-y-4">
+      <div className="flex items-center gap-3">
+        <button onClick={() => navigate(`/teams/${tId}`)} className="text-blue-600 text-lg">←</button>
+        <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0">
+          {player.photo_url
+            ? <img src={player.photo_url} alt={player.name} className="w-full h-full object-cover" />
+            : <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold">{player.number}</div>
+          }
+        </div>
+        <div className="flex-1 min-w-0">
+          <h1 className="text-xl font-bold text-gray-900 truncate">{player.name}</h1>
+          <p className="text-sm text-gray-500">#{player.number}{player.position ? ` · ${player.position}` : ''}</p>
+        </div>
+        <Link
+          to={`/teams/${tId}/players/${pId}/edit`}
+          className="text-blue-600 text-sm font-medium whitespace-nowrap"
+        >
+          ✎ Editar datos básicos
+        </Link>
+      </div>
+
+      <div className="flex border-b border-gray-200">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={`flex-1 py-2 text-sm font-medium ${tab === t.id ? 'text-blue-600 border-b-2 border-blue-600' : 'text-gray-500'}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'datos' && (
+        <div className="bg-white rounded-xl border border-gray-200 p-4">
+          <DataRow label="Fecha de nacimiento" value={player.birthdate} />
+          <DataRow label="DNI" value={player.dni} />
+          <DataRow label="Teléfono" value={player.phone} />
+          <DataRow label="Email" value={player.email} />
+          <DataRow label="Dirección" value={player.address} />
+          <DataRow label="Nombre del padre" value={player.father_name} />
+          <DataRow label="Teléfono del padre" value={player.father_phone} />
+          <DataRow label="Email del padre" value={player.father_email} />
+          <DataRow label="Nombre de la madre" value={player.mother_name} />
+          <DataRow label="Teléfono de la madre" value={player.mother_phone} />
+          <DataRow label="Email de la madre" value={player.mother_email} />
+        </div>
+      )}
+
+      {tab === 'mediciones' && <PlayerMeasurementsPanel teamId={tId} playerId={pId} />}
+      {tab === 'evaluaciones' && <PlayerEvaluationsPanel teamId={tId} playerId={pId} />}
+      {tab === 'stats' && <PlayerStatsPage />}
+    </div>
+  )
+}
