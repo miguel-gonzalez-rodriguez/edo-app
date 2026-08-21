@@ -6,9 +6,10 @@ import * as playersApi from '../api/players'
 import type { Player } from '../api/players'
 
 vi.mock('../api/players')
+const mockNavigate = vi.fn()
 vi.mock('react-router-dom', async () => ({
   ...(await vi.importActual('react-router-dom')),
-  useNavigate: () => vi.fn(),
+  useNavigate: () => mockNavigate,
 }))
 
 const mockPlayerWithPhoto = {
@@ -151,5 +152,28 @@ describe('PlayerFormPage — datos de contacto', () => {
         expect.objectContaining({ dni: '99999999R', phone: '611222333' })
       )
     })
+  })
+
+  it('vuelve a la ficha del jugador tras guardar en modo edición', async () => {
+    renderEdit()
+    await screen.findByText('Carlos García')
+    fireEvent.click(screen.getByText('Guardar cambios'))
+
+    await waitFor(() => {
+      expect(playersApi.updatePlayer).toHaveBeenCalled()
+    })
+    expect(mockNavigate).toHaveBeenCalledWith('/teams/1/players/10')
+  })
+
+  it('vuelve al roster del equipo tras crear un jugador nuevo', async () => {
+    renderNew()
+    fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Nuevo Jugador' } })
+    fireEvent.change(screen.getByLabelText('Dorsal'), { target: { value: '9' } })
+    fireEvent.click(screen.getByText('Crear jugador'))
+
+    await waitFor(() => {
+      expect(playersApi.createPlayer).toHaveBeenCalled()
+    })
+    expect(mockNavigate).toHaveBeenCalledWith('/teams/1')
   })
 })

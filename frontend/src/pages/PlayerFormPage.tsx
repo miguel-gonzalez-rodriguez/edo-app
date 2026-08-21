@@ -95,7 +95,7 @@ export function PlayerFormPage() {
       } else {
         await createPlayer(tId, data)
       }
-      navigate(`/teams/${tId}`)
+      navigate(isEdit ? `/teams/${tId}/players/${playerId}` : `/teams/${tId}`)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al guardar')
     } finally {
