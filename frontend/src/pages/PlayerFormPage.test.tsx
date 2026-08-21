@@ -4,8 +4,10 @@ import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { PlayerFormPage } from './PlayerFormPage'
 import * as playersApi from '../api/players'
 import type { Player } from '../api/players'
+import * as teamsApi from '../api/teams'
 
 vi.mock('../api/players')
+vi.mock('../api/teams')
 const mockNavigate = vi.fn()
 vi.mock('react-router-dom', async () => ({
   ...(await vi.importActual('react-router-dom')),
@@ -175,5 +177,58 @@ describe('PlayerFormPage — datos de contacto', () => {
       expect(playersApi.createPlayer).toHaveBeenCalled()
     })
     expect(mockNavigate).toHaveBeenCalledWith('/teams/1')
+  })
+})
+
+describe('PlayerFormPage — sin equipo en la URL', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(teamsApi.getTeams).mockResolvedValue([
+      { id: 1, name: 'Cadete A', category: 'cadete', gender: 'masculino', season: '2025-26', is_active: true, coaches: [] },
+      { id: 2, name: 'Infantil B', category: 'infantil', gender: 'femenino', season: '2025-26', is_active: true, coaches: [] },
+    ])
+    vi.mocked(playersApi.createPlayerAny).mockResolvedValue(mockPlayerWithPhoto)
+  })
+
+  function renderNewWithoutTeam() {
+    return render(
+      <MemoryRouter initialEntries={['/players/new']}>
+        <Routes>
+          <Route path="/players/new" element={<PlayerFormPage />} />
+        </Routes>
+      </MemoryRouter>
+    )
+  }
+
+  it('muestra un selector de equipo cuando no hay equipo en la URL', async () => {
+    renderNewWithoutTeam()
+    expect(await screen.findByLabelText('Equipo')).toBeInTheDocument()
+  })
+
+  it('crea el jugador con el equipo elegido y navega a /players', async () => {
+    renderNewWithoutTeam()
+    await screen.findByLabelText('Equipo')
+    fireEvent.change(screen.getByLabelText('Equipo'), { target: { value: '2' } })
+    fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Nuevo Jugador' } })
+    fireEvent.change(screen.getByLabelText('Dorsal'), { target: { value: '11' } })
+    fireEvent.click(screen.getByText('Crear jugador'))
+
+    await waitFor(() => {
+      expect(playersApi.createPlayerAny).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Nuevo Jugador', number: 11, team_id: 2 })
+      )
+    })
+    expect(mockNavigate).toHaveBeenCalledWith('/players')
+  })
+
+  it('no muestra selector de equipo cuando sí hay equipo en la URL', () => {
+    render(
+      <MemoryRouter initialEntries={['/teams/1/players/new']}>
+        <Routes>
+          <Route path="/teams/:teamId/players/new" element={<PlayerFormPage />} />
+        </Routes>
+      </MemoryRouter>
+    )
+    expect(screen.queryByLabelText('Equipo')).not.toBeInTheDocument()
   })
 })

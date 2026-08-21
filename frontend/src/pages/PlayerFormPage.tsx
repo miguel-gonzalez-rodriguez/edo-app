@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent, ChangeEvent } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { getPlayers, createPlayer, updatePlayer, uploadPhoto, type PlayerCreate } from '../api/players'
+import {
+  getPlayers, createPlayer, createPlayerAny, updatePlayer, uploadPhoto,
+  type PlayerCreate,
+} from '../api/players'
+import { getTeams, type Team } from '../api/teams'
 
 export function PlayerFormPage() {
-  const { teamId, playerId } = useParams<{ teamId: string; playerId?: string }>()
+  const { teamId, playerId } = useParams<{ teamId?: string; playerId?: string }>()
   const navigate = useNavigate()
   const tId = Number(teamId)
+  const hasTeam = Boolean(teamId)
   const isEdit = Boolean(playerId)
 
   const [name, setName] = useState('')
@@ -27,6 +32,8 @@ export function PlayerFormPage() {
   const [uploading, setUploading] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [teams, setTeams] = useState<Team[]>([])
+  const [selectedTeamId, setSelectedTeamId] = useState('')
 
   useEffect(() => {
     if (isEdit) {
@@ -50,8 +57,10 @@ export function PlayerFormPage() {
           setMotherEmail(p.mother_email ?? '')
         }
       })
+    } else if (!hasTeam) {
+      getTeams().then(setTeams)
     }
-  }, [isEdit, playerId, tId])
+  }, [isEdit, hasTeam, playerId, tId])
 
   async function handlePhotoChange(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -92,10 +101,14 @@ export function PlayerFormPage() {
     try {
       if (isEdit) {
         await updatePlayer(tId, Number(playerId), data)
-      } else {
+        navigate(`/teams/${tId}/players/${playerId}`)
+      } else if (hasTeam) {
         await createPlayer(tId, data)
+        navigate(`/teams/${tId}`)
+      } else {
+        await createPlayerAny({ ...data, team_id: Number(selectedTeamId) })
+        navigate('/players')
       }
-      navigate(isEdit ? `/teams/${tId}/players/${playerId}` : `/teams/${tId}`)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al guardar')
     } finally {
@@ -108,7 +121,7 @@ export function PlayerFormPage() {
   return (
     <div className="p-4">
       <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => navigate(`/teams/${tId}`)} className="text-blue-600 text-lg">←</button>
+        <button onClick={() => navigate(hasTeam ? `/teams/${tId}` : '/players')} className="text-blue-600 text-lg">←</button>
         <h1 className="text-xl font-bold text-gray-900">{isEdit ? 'Editar jugador' : 'Nuevo jugador'}</h1>
       </div>
 
@@ -135,6 +148,16 @@ export function PlayerFormPage() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
+        {!isEdit && !hasTeam && (
+          <div>
+            <label htmlFor="player-team" className="block text-sm font-medium text-gray-700 mb-1">Equipo</label>
+            <select id="player-team" value={selectedTeamId} onChange={(e) => setSelectedTeamId(e.target.value)} required
+              className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base">
+              <option value="" disabled>Selecciona un equipo</option>
+              {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          </div>
+        )}
         <div>
           <label htmlFor="player-name" className="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
           <input id="player-name" value={name} onChange={(e) => setName(e.target.value)} required
