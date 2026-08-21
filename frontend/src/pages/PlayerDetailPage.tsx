@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { getPlayers, type Player } from '../api/players'
 import { PlayerMeasurementsPanel } from '../components/PlayerMeasurementsPanel'
 import { PlayerEvaluationsPanel } from '../components/PlayerEvaluationsPanel'
-import { PlayerStatsPage } from './PlayerStatsPage'
+import { PlayerStatsPanel } from '../components/PlayerStatsPanel'
 
 type Tab = 'datos' | 'mediciones' | 'evaluaciones' | 'stats'
 
@@ -95,7 +95,7 @@ export function PlayerDetailPage() {
 
       {tab === 'mediciones' && <PlayerMeasurementsPanel teamId={tId} playerId={pId} />}
       {tab === 'evaluaciones' && <PlayerEvaluationsPanel teamId={tId} playerId={pId} />}
-      {tab === 'stats' && <PlayerStatsPage />}
+      {tab === 'stats' && <PlayerStatsPanel teamId={tId} playerId={pId} />}
     </div>
   )
 }
