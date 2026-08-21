@@ -132,3 +132,26 @@ export const searchPlayers = (q: string) =>
 
 export const getAttendanceSummary = (playerId: number) =>
   api.get<AttendanceSummary>(`/players/${playerId}/attendance-summary`)
+
+export interface PlayerTeamHistoryEntry {
+  id: number
+  team_id: number | null
+  team_name: string | null
+  start_date: string | null
+  end_date: string | null
+}
+
+export const getTeamHistory = (playerId: number) =>
+  api.get<PlayerTeamHistoryEntry[]>(`/players/${playerId}/team-history`)
+
+export const transferPlayer = (playerId: number, teamId: number, date?: string) =>
+  api.post<Player>(`/players/${playerId}/transfer`, { team_id: teamId, ...(date && { date }) })
+
+export const getAllPlayers = () => api.get<PlayerSearchResult[]>('/players/all')
+
+export interface PlayerCreateWithTeam extends PlayerCreate {
+  team_id: number
+}
+
+export const createPlayerAny = (data: PlayerCreateWithTeam) =>
+  api.post<Player>('/players', data)
