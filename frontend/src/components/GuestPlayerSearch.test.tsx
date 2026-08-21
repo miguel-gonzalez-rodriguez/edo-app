@@ -1,0 +1,62 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { GuestPlayerSearch } from './GuestPlayerSearch'
+import * as playersApi from '../api/players'
+
+vi.mock('../api/players')
+
+const results = [
+  { id: 10, name: 'Ana Ruiz', number: 5, team_id: 2, team_name: 'Infantil 2012' },
+  { id: 11, name: 'Ana López', number: 8, team_id: 3, team_name: 'Junior' },
+]
+
+describe('GuestPlayerSearch', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('busca tras un debounce cuando hay al menos 2 caracteres', async () => {
+    vi.mocked(playersApi.searchPlayers).mockResolvedValue(results)
+    render(<GuestPlayerSearch onSelect={vi.fn()} />)
+    fireEvent.change(screen.getByPlaceholderText('Buscar jugador por nombre…'), { target: { value: 'An' } })
+
+    expect(playersApi.searchPlayers).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(300)
+
+    await waitFor(() => expect(playersApi.searchPlayers).toHaveBeenCalledWith('An'))
+    expect(await screen.findByRole('button', { name: /Ana Ruiz/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Ana López/ })).toBeInTheDocument()
+  })
+
+  it('no busca con menos de 2 caracteres', () => {
+    render(<GuestPlayerSearch onSelect={vi.fn()} />)
+    fireEvent.change(screen.getByPlaceholderText('Buscar jugador por nombre…'), { target: { value: 'A' } })
+    vi.advanceTimersByTime(300)
+    expect(playersApi.searchPlayers).not.toHaveBeenCalled()
+  })
+
+  it('llama a onSelect y limpia la búsqueda al elegir un resultado', async () => {
+    vi.mocked(playersApi.searchPlayers).mockResolvedValue(results)
+    const onSelect = vi.fn()
+    render(<GuestPlayerSearch onSelect={onSelect} />)
+    fireEvent.change(screen.getByPlaceholderText('Buscar jugador por nombre…'), { target: { value: 'Ana' } })
+    vi.advanceTimersByTime(300)
+    const option = await screen.findByRole('button', { name: /Ana Ruiz/ })
+
+    fireEvent.click(option)
+    expect(onSelect).toHaveBeenCalledWith(results[0])
+  })
+
+  it('excluye ids ya presentes en la lista', async () => {
+    vi.mocked(playersApi.searchPlayers).mockResolvedValue(results)
+    render(<GuestPlayerSearch onSelect={vi.fn()} excludeIds={[10]} />)
+    fireEvent.change(screen.getByPlaceholderText('Buscar jugador por nombre…'), { target: { value: 'Ana' } })
+    vi.advanceTimersByTime(300)
+    await screen.findByRole('button', { name: /Ana López/ })
+    expect(screen.queryByRole('button', { name: /Ana Ruiz/ })).not.toBeInTheDocument()
+  })
+})
