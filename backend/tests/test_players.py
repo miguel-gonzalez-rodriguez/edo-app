@@ -1,3 +1,4 @@
+import datetime
 import pytest
 from app.models.team import Team, TeamGender
 from app.models.player import Player
@@ -195,6 +196,22 @@ def test_create_evaluation_rejects_score_out_of_range(client, admin_token, playe
         headers={"Authorization": f"Bearer {admin_token}"},
     )
     assert resp.status_code == 422
+
+
+def test_create_player_creates_initial_team_history(client, admin_token, team, db):
+    resp = client.post(
+        f"/teams/{team.id}/players",
+        json={"name": "Nuevo Jugador", "number": 21},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 201
+    player_id = resp.json()["id"]
+
+    from app.models.player import PlayerTeamHistory
+    history = db.query(PlayerTeamHistory).filter(PlayerTeamHistory.player_id == player_id).all()
+    assert len(history) == 1
+    assert history[0].team_id == team.id
+    assert history[0].start_date == datetime.date.today()
 
 
 def test_update_and_delete_evaluation(client, admin_token, player, team, db):

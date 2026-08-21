@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
 from typing import List
 from app.database import get_db
-from app.models.player import Player, PlayerMeasurement, PlayerEvaluation
+from app.models.player import Player, PlayerMeasurement, PlayerEvaluation, PlayerTeamHistory
 from app.models.team import Team
 from app.models.user import User, UserRole
 from app.schemas.player import (
@@ -58,6 +58,12 @@ def create_player(
     db.add(player)
     db.commit()
     db.refresh(player)
+    history = PlayerTeamHistory(
+        player_id=player.id, team_id=team_id,
+        start_date=datetime.date.today(), created_by_id=current_user.id,
+    )
+    db.add(history)
+    db.commit()
     return player
 
 

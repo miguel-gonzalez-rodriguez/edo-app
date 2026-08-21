@@ -36,6 +36,10 @@ class Player(Base):
     evaluations: Mapped[List["PlayerEvaluation"]] = relationship(
         back_populates="player", cascade="all, delete-orphan"
     )
+    team_history: Mapped[List["PlayerTeamHistory"]] = relationship(
+        back_populates="player", cascade="all, delete-orphan",
+        order_by="PlayerTeamHistory.start_date",
+    )
 
 
 class PlayerMeasurement(Base):
@@ -71,3 +75,19 @@ class PlayerEvaluation(Base):
     )
 
     player: Mapped["Player"] = relationship(back_populates="evaluations")
+
+
+class PlayerTeamHistory(Base):
+    __tablename__ = "player_team_history"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"))
+    team_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("teams.id", ondelete="SET NULL"), nullable=True
+    )
+    start_date: Mapped[datetime.date] = mapped_column(Date)
+    created_by_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+    player: Mapped["Player"] = relationship(back_populates="team_history")

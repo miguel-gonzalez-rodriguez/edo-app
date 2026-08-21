@@ -124,3 +124,11 @@ class PlayerEvaluationRead(BaseModel):
     created_by_id: Optional[int] = None
 
     model_config = {"from_attributes": True}
+
+
+class PlayerTeamHistoryRead(BaseModel):
+    id: int
+    team_id: Optional[int] = None
+    team_name: Optional[str] = None
+    start_date: Optional[datetime.date] = None
+    end_date: Optional[datetime.date] = None
