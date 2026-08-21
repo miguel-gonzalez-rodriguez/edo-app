@@ -19,6 +19,7 @@ export function AttendancePage() {
   const [saving, setSaving] = useState(false)
   const [showSearch, setShowSearch] = useState(false)
   const [addingGuest, setAddingGuest] = useState(false)
+  const [guestTeamNames, setGuestTeamNames] = useState<Record<number, string>>({})
   const { queue } = useOfflineStore()
 
   useEffect(() => {
@@ -37,16 +38,30 @@ export function AttendancePage() {
     setAddingGuest(true)
     try {
       const updated = await addGuestAttendance(teamId, Number(sessionId), player.id)
-      setRecords(updated)
+      setRecords((prev) =>
+        updated.map((u) => {
+          const local = prev.find((r) => r.player_id === u.player_id)
+          return local ? { ...u, present: local.present } : u
+        })
+      )
+      if (player.team_name) {
+        setGuestTeamNames((prev) => ({ ...prev, [player.id]: player.team_name }))
+      }
       setShowSearch(false)
+    } catch {
+      alert('Error al añadir el invitado. Inténtalo de nuevo.')
     } finally {
       setAddingGuest(false)
     }
   }
 
   async function handleRemoveGuest(playerId: number) {
-    await removeAttendance(teamId, Number(sessionId), playerId)
-    setRecords((prev) => prev.filter((r) => r.player_id !== playerId))
+    try {
+      await removeAttendance(teamId, Number(sessionId), playerId)
+      setRecords((prev) => prev.filter((r) => r.player_id !== playerId))
+    } catch {
+      alert('Error al quitar al invitado. Inténtalo de nuevo.')
+    }
   }
 
   async function handleSave() {
@@ -91,6 +106,7 @@ export function AttendancePage() {
           </div>
           <span className={`font-medium text-base ${r.present ? 'text-green-800' : 'text-gray-600'}`}>
             {r.player_name}
+            {isGuest && guestTeamNames[r.player_id] ? ` (${guestTeamNames[r.player_id]})` : ''}
           </span>
         </button>
         {isGuest && (

@@ -111,4 +111,95 @@ describe('AttendancePage', () => {
     fireEvent.click(screen.getByText('Carlos García'))
     expect(screen.getByText('1 / 1 presentes')).toBeInTheDocument()
   })
+
+  it('conserva los toggles locales sin guardar al añadir un invitado', async () => {
+    vi.mocked(trainingApi.getAttendance).mockResolvedValue([teamRecord])
+    vi.mocked(playersApi.searchPlayers).mockResolvedValue([
+      { id: 20, name: 'Juan Pérez', number: 9, team_id: 2, team_name: 'Infantil 2012' },
+    ])
+    // El servidor no conoce el toggle local en curso: sigue marcando a Carlos como ausente.
+    vi.mocked(trainingApi.addGuestAttendance).mockResolvedValue([
+      { ...teamRecord, present: false },
+      guestRecord,
+    ])
+
+    renderPage()
+    await screen.findByText('Carlos García')
+
+    // Toggle local a presente, sin guardar todavía.
+    fireEvent.click(screen.getByText('Carlos García'))
+    expect(screen.getByText('1 / 1 presentes')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('+ Añadir invitado'))
+    fireEvent.change(screen.getByPlaceholderText('Buscar jugador por nombre…'), { target: { value: 'Juan' } })
+    const option = await screen.findByRole('button', { name: /Juan Pérez/ })
+    fireEvent.click(option)
+
+    await waitFor(() => {
+      expect(trainingApi.addGuestAttendance).toHaveBeenCalledWith(1, 5, 20)
+    })
+    await screen.findByText('Invitados')
+
+    // El toggle local de Carlos no debe haberse perdido al mezclar con la respuesta del servidor
+    // (el invitado nuevo llega ausente del servidor, así que el total de presentes es 1 de 2).
+    expect(screen.getByText('1 / 2 presentes')).toBeInTheDocument()
+  })
+
+  it('muestra el equipo de origen del invitado tras añadirlo por búsqueda', async () => {
+    vi.mocked(trainingApi.getAttendance).mockResolvedValue([teamRecord])
+    vi.mocked(playersApi.searchPlayers).mockResolvedValue([
+      { id: 20, name: 'Juan Pérez', number: 9, team_id: 2, team_name: 'Infantil 2012' },
+    ])
+    vi.mocked(trainingApi.addGuestAttendance).mockResolvedValue([teamRecord, guestRecord])
+
+    renderPage()
+    await screen.findByText('Carlos García')
+    fireEvent.click(screen.getByText('+ Añadir invitado'))
+    fireEvent.change(screen.getByPlaceholderText('Buscar jugador por nombre…'), { target: { value: 'Juan' } })
+    const option = await screen.findByRole('button', { name: /Juan Pérez/ })
+    fireEvent.click(option)
+
+    await waitFor(() => {
+      expect(trainingApi.addGuestAttendance).toHaveBeenCalledWith(1, 5, 20)
+    })
+    expect(await screen.findByText('Juan Pérez (Infantil 2012)')).toBeInTheDocument()
+  })
+
+  it('muestra una alerta si falla al añadir un invitado', async () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    vi.mocked(trainingApi.getAttendance).mockResolvedValue([teamRecord])
+    vi.mocked(playersApi.searchPlayers).mockResolvedValue([
+      { id: 20, name: 'Juan Pérez', number: 9, team_id: 2, team_name: 'Infantil 2012' },
+    ])
+    vi.mocked(trainingApi.addGuestAttendance).mockRejectedValue(new Error('network error'))
+
+    renderPage()
+    await screen.findByText('Carlos García')
+    fireEvent.click(screen.getByText('+ Añadir invitado'))
+    fireEvent.change(screen.getByPlaceholderText('Buscar jugador por nombre…'), { target: { value: 'Juan' } })
+    const option = await screen.findByRole('button', { name: /Juan Pérez/ })
+    fireEvent.click(option)
+
+    await waitFor(() => {
+      expect(alertSpy).toHaveBeenCalledWith('Error al añadir el invitado. Inténtalo de nuevo.')
+    })
+    alertSpy.mockRestore()
+  })
+
+  it('muestra una alerta si falla al quitar un invitado', async () => {
+    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => {})
+    vi.mocked(trainingApi.getAttendance).mockResolvedValue([teamRecord, guestRecord])
+    vi.mocked(trainingApi.removeAttendance).mockRejectedValue(new Error('network error'))
+
+    renderPage()
+    await screen.findByText('Juan Pérez')
+    fireEvent.click(screen.getByLabelText('Quitar a Juan Pérez'))
+
+    await waitFor(() => {
+      expect(alertSpy).toHaveBeenCalledWith('Error al quitar al invitado. Inténtalo de nuevo.')
+    })
+    // El invitado no se elimina de la lista local al fallar.
+    expect(screen.getByText('Juan Pérez')).toBeInTheDocument()
+    alertSpy.mockRestore()
+  })
 })
