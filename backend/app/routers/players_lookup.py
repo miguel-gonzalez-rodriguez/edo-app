@@ -11,7 +11,7 @@ from app.models.team import Team
 from app.models.training import PlayerTrainingAttendance
 from app.models.user import User, UserRole
 from app.schemas.player import (
-    PlayerAttendanceSummary, PlayerRead, PlayerSearchResult,
+    PlayerAttendanceSummary, PlayerCreateWithTeam, PlayerRead, PlayerSearchResult,
     PlayerTeamHistoryRead, PlayerTransferRequest,
 )
 
@@ -44,6 +44,27 @@ def search_players(
         )
         .order_by(Player.name)
         .limit(20)
+        .all()
+    )
+    return [
+        PlayerSearchResult(
+            id=p.id, name=p.name, number=p.number,
+            team_id=p.team_id, team_name=p.team.name,
+        )
+        for p in results
+    ]
+
+
+@router.get("/all", response_model=List[PlayerSearchResult])
+def list_all_players(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    results = (
+        db.query(Player)
+        .join(Team, Player.team_id == Team.id)
+        .filter(Player.is_active == True, Team.is_active == True)
+        .order_by(Player.name)
         .all()
     )
     return [
@@ -148,3 +169,29 @@ def get_team_history(
         ))
     result.reverse()
     return result
+
+
+@router.post("", response_model=PlayerRead, status_code=201)
+def create_player_with_team(
+    data: PlayerCreateWithTeam,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    team = db.get(Team, data.team_id)
+    if not team or not team.is_active:
+        raise HTTPException(status_code=404, detail="Equipo no encontrado")
+    if current_user.role != UserRole.admin and team not in current_user.coached_teams:
+        raise HTTPException(status_code=403)
+
+    payload = data.model_dump(exclude={"team_id"})
+    player = Player(**payload, team_id=data.team_id)
+    db.add(player)
+    db.commit()
+    db.refresh(player)
+    db.add(PlayerTeamHistory(
+        player_id=player.id, team_id=data.team_id,
+        start_date=datetime.date.today(), created_by_id=current_user.id,
+    ))
+    db.commit()
+    db.refresh(player)
+    return player

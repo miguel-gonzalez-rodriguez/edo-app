@@ -254,3 +254,56 @@ def test_coach_cannot_view_team_history_of_unassigned_player(client, coach_token
         headers={"Authorization": f"Bearer {coach_token}"},
     )
     assert resp.status_code == 403
+
+
+def test_list_all_players_across_teams(client, admin_token, player_a, player_b):
+    resp = client.get("/players/all", headers={"Authorization": f"Bearer {admin_token}"})
+    assert resp.status_code == 200
+    names = {r["name"] for r in resp.json()}
+    assert names == {"Ana Ruiz", "Ana López"}
+
+
+def test_list_all_players_excludes_inactive_team(client, admin_token, db, player_a, player_b, team_b):
+    team_b.is_active = False
+    db.commit()
+    resp = client.get("/players/all", headers={"Authorization": f"Bearer {admin_token}"})
+    assert resp.status_code == 200
+    names = {r["name"] for r in resp.json()}
+    assert names == {"Ana Ruiz"}
+
+
+def test_create_player_with_team_in_body(client, admin_token, team_a, db):
+    resp = client.post(
+        "/players",
+        json={"name": "Nuevo Jugador", "number": 30, "team_id": team_a.id},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 201
+    assert resp.json()["team_id"] == team_a.id
+
+    from app.models.player import PlayerTeamHistory
+    history = db.query(PlayerTeamHistory).filter(
+        PlayerTeamHistory.player_id == resp.json()["id"]
+    ).all()
+    assert len(history) == 1
+    assert history[0].team_id == team_a.id
+
+
+def test_create_player_with_team_rejects_inactive_team(client, admin_token, db, team_a):
+    team_a.is_active = False
+    db.commit()
+    resp = client.post(
+        "/players",
+        json={"name": "Nuevo Jugador", "number": 30, "team_id": team_a.id},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 404
+
+
+def test_coach_cannot_create_player_for_unassigned_team(client, coach_token, team_a):
+    resp = client.post(
+        "/players",
+        json={"name": "Nuevo Jugador", "number": 30, "team_id": team_a.id},
+        headers={"Authorization": f"Bearer {coach_token}"},
+    )
+    assert resp.status_code == 403

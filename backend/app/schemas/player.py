@@ -137,3 +137,7 @@ class PlayerTeamHistoryRead(BaseModel):
 class PlayerTransferRequest(BaseModel):
     team_id: int
     date: Optional[datetime.date] = None
+
+
+class PlayerCreateWithTeam(PlayerCreate):
+    team_id: int
