@@ -1,5 +1,7 @@
+import { useEffect, useState } from 'react'
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip } from 'recharts'
 import { useTeamStats } from '../hooks/useTeamStats'
+import { getAttendanceSummary, type AttendanceSummary } from '../api/players'
 import { ShotHeatmap } from './ShotHeatmap'
 
 interface Props {
@@ -15,14 +17,19 @@ const StatCard = ({ label, value }: { label: string; value: string }) => (
 )
 
 export function PlayerStatsPanel({ teamId, playerId }: Props) {
-  const { loading, players, matches, attendanceByPlayer, statsByPlayer, shotsByPlayer } =
+  const { loading, players, matches, statsByPlayer, shotsByPlayer } =
     useTeamStats(teamId, { type: 'all' })
+
+  const [attendance, setAttendance] = useState<AttendanceSummary>({ attended: 0, total: 0 })
+
+  useEffect(() => {
+    getAttendanceSummary(playerId).then(setAttendance)
+  }, [playerId])
 
   const player  = players.find(p => p.id === playerId)
   const stats   = statsByPlayer.get(playerId)
   const shots   = shotsByPlayer.get(playerId) ?? []
-  const att     = attendanceByPlayer.get(playerId) ?? { attended: 0, total: 0 }
-  const attPct  = att.total > 0 ? Math.round((att.attended / att.total) * 100) : 0
+  const attPct  = attendance.total > 0 ? Math.round((attendance.attended / attendance.total) * 100) : 0
 
   const chartData = matches
     .filter(m => m.stats.some(s => s.player_id === playerId))
@@ -41,7 +48,7 @@ export function PlayerStatsPanel({ teamId, playerId }: Props) {
       <div className="bg-white rounded-xl border border-slate-200 p-4">
         <p className="text-xs text-slate-400 uppercase tracking-wide font-semibold mb-2">Asistencia entrenamientos</p>
         <div className="flex items-baseline gap-2">
-          <p className="text-lg font-bold text-slate-800">{`${att.attended} / ${att.total}`}</p>
+          <p className="text-lg font-bold text-slate-800">{`${attendance.attended} / ${attendance.total}`}</p>
           <p className="text-sm text-slate-500">{`${attPct}%`}</p>
         </div>
         <div className="mt-2 bg-slate-100 rounded-full h-2 overflow-hidden">

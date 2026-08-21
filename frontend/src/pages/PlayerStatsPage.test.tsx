@@ -3,8 +3,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { PlayerStatsPage } from './PlayerStatsPage'
 import * as statsHook from '../hooks/useTeamStats'
+import * as playersApi from '../api/players'
 
 vi.mock('../hooks/useTeamStats')
+vi.mock('../api/players')
 vi.mock('../components/ShotHeatmap', () => ({
   ShotHeatmap: () => <div data-testid="shot-heatmap" />,
 }))
@@ -48,17 +50,19 @@ const mockAggregated: statsHook.AggregatedPlayerStats = {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks()
   vi.mocked(statsHook.useTeamStats).mockReturnValue({
     loading: false,
     players: [mockPlayer],
     matches: [mockMatchWithStats],
     sessions: [],
-    attendanceByPlayer: new Map([[1, { attended: 12, total: 15 }]]),
+    attendanceByPlayer: new Map(),
     statsByPlayer: new Map([[1, mockAggregated]]),
     shotsByPlayer: new Map([[1, []]]),
     teamTotals: { gamesPlayed: 3, wins: 2, losses: 1, ptsForPerGame: 68, ptsAgainstPerGame: 62, attendancePct: 80 },
     error: null,
   })
+  vi.mocked(playersApi.getAttendanceSummary).mockResolvedValue({ attended: 12, total: 15 })
 })
 
 function renderPage() {
@@ -78,10 +82,11 @@ describe('PlayerStatsPage', () => {
     expect(screen.getByText(/#5/)).toBeInTheDocument()
   })
 
-  it('muestra asistencia correcta', () => {
+  it('muestra asistencia correcta desde el resumen cruzado de equipos', async () => {
     renderPage()
-    expect(screen.getByText(/12 \/ 15/)).toBeInTheDocument()
+    expect(await screen.findByText(/12 \/ 15/)).toBeInTheDocument()
     expect(screen.getByText(/80%/)).toBeInTheDocument()
+    expect(playersApi.getAttendanceSummary).toHaveBeenCalledWith(1)
   })
 
   it('muestra stats medias', () => {
@@ -101,7 +106,7 @@ describe('PlayerStatsPage', () => {
     expect(screen.getByTestId('line-chart')).toBeInTheDocument()
   })
 
-  it('muestra guiones cuando el jugador no tiene partidos', () => {
+  it('muestra 0 / 0 cuando no hay entrenos ni partidos', async () => {
     vi.mocked(statsHook.useTeamStats).mockReturnValue({
       loading: false,
       players: [mockPlayer],
@@ -113,7 +118,8 @@ describe('PlayerStatsPage', () => {
       teamTotals: { gamesPlayed: 0, wins: 0, losses: 0, ptsForPerGame: 0, ptsAgainstPerGame: 0, attendancePct: 0 },
       error: null,
     })
+    vi.mocked(playersApi.getAttendanceSummary).mockResolvedValue({ attended: 0, total: 0 })
     renderPage()
-    expect(screen.getByText('0 / 0')).toBeInTheDocument()
+    expect(await screen.findByText('0 / 0')).toBeInTheDocument()
   })
 })
