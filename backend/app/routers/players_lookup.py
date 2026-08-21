@@ -122,6 +122,18 @@ def transfer_player(
             status_code=422, detail="La fecha no puede ser anterior al último traslado"
         )
 
+    if last_history is None:
+        # First-ever transfer for this player: there are no real history rows yet,
+        # so the origin team (the one they're being transferred FROM) has never
+        # been recorded. Synthesize an origin row now, using the transfer date
+        # itself (no earlier date is knowable) so that the read-time end_date
+        # computation in get_team_history lines it up correctly with the new
+        # destination row.
+        db.add(PlayerTeamHistory(
+            player_id=player_id, team_id=player.team_id,
+            start_date=transfer_date, created_by_id=current_user.id,
+        ))
+
     player.team_id = team.id
     db.add(PlayerTeamHistory(
         player_id=player_id, team_id=team.id,
@@ -146,7 +158,7 @@ def get_team_history(
     history = (
         db.query(PlayerTeamHistory)
         .filter(PlayerTeamHistory.player_id == player_id)
-        .order_by(PlayerTeamHistory.start_date)
+        .order_by(PlayerTeamHistory.start_date, PlayerTeamHistory.id)
         .all()
     )
 

@@ -140,9 +140,36 @@ def test_transfer_player_updates_team_and_creates_history(client, admin_token, d
     assert resp.json()["team_id"] == team_b.id
 
     from app.models.player import PlayerTeamHistory
-    history = db.query(PlayerTeamHistory).filter(PlayerTeamHistory.player_id == player_a.id).all()
-    assert len(history) == 1
-    assert history[0].team_id == team_b.id
+    history = (
+        db.query(PlayerTeamHistory)
+        .filter(PlayerTeamHistory.player_id == player_a.id)
+        .order_by(PlayerTeamHistory.id)
+        .all()
+    )
+    assert len(history) == 2
+    assert history[0].team_id == player_a.team_id  # synthesized origin row (Cadete A)
+    assert history[1].team_id == team_b.id
+
+
+def test_transfer_player_first_ever_preserves_origin_team_in_history(client, admin_token, player_a, team_a, team_b):
+    resp = client.post(
+        f"/players/{player_a.id}/transfer",
+        json={"team_id": team_b.id, "date": "2026-02-01"},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+
+    resp = client.get(
+        f"/players/{player_a.id}/team-history",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body) == 2
+    assert body[0]["team_name"] == "Infantil B"
+    assert body[0]["end_date"] is None
+    assert body[1]["team_name"] == "Cadete A"
+    assert body[1]["end_date"] == "2026-02-01"
 
 
 def test_transfer_player_with_explicit_date(client, admin_token, player_a, team_b):
