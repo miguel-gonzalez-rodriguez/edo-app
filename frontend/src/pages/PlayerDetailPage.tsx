@@ -36,15 +36,29 @@ export function PlayerDetailPage() {
   const [player, setPlayer] = useState<Player | null>(null)
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<Tab>('datos')
+  const [errorMessage, setErrorMessage] = useState('')
   const isAdmin = useAuthStore((s) => s.isAdmin())
 
   useEffect(() => {
+    setErrorMessage('')
     getPlayers(tId)
       .then((players) => setPlayer(players.find((p) => p.id === pId) ?? null))
+      .catch((err) => {
+        // The team-nested read is guarded by team-coach permission, so a
+        // coach tapping a player from a team they don't coach (e.g. via the
+        // club-wide roster) gets a 403 here rather than a genuine not-found.
+        const message = err instanceof Error ? err.message : ''
+        if (message === 'Error 403') {
+          setErrorMessage('No tienes acceso a este jugador')
+        } else {
+          setErrorMessage('Error al cargar el jugador')
+        }
+      })
       .finally(() => setLoading(false))
   }, [tId, pId])
 
   if (loading) return <div className="p-4 text-center text-gray-500">Cargando...</div>
+  if (errorMessage) return <div className="p-4 text-center text-red-500">{errorMessage}</div>
   if (!player) return <div className="p-4 text-center text-red-500">Jugador no encontrado</div>
 
   return (

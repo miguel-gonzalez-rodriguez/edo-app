@@ -73,6 +73,34 @@ describe('PlayerDetailPage', () => {
     expect(link).toHaveAttribute('href', '/teams/1/players/10/edit')
   })
 
+  it('muestra un mensaje de acceso denegado cuando la carga del jugador devuelve un 403', async () => {
+    vi.mocked(playersApi.getPlayers).mockRejectedValue(new Error('Error 403'))
+    render(
+      <MemoryRouter initialEntries={['/teams/1/players/10']}>
+        <Routes>
+          <Route path="/teams/:teamId/players/:playerId" element={<PlayerDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    )
+    await waitFor(() => {
+      expect(screen.getByText('No tienes acceso a este jugador')).toBeInTheDocument()
+    })
+  })
+
+  it('muestra un mensaje de error genérico cuando la carga del jugador falla por otro motivo', async () => {
+    vi.mocked(playersApi.getPlayers).mockRejectedValue(new Error('Error 500'))
+    render(
+      <MemoryRouter initialEntries={['/teams/1/players/10']}>
+        <Routes>
+          <Route path="/teams/:teamId/players/:playerId" element={<PlayerDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    )
+    await waitFor(() => {
+      expect(screen.getByText('Error al cargar el jugador')).toBeInTheDocument()
+    })
+  })
+
   it('cambia a la pestaña de Equipo al pulsarla', async () => {
     renderPage()
     await screen.findByText('Carlos García')
