@@ -81,7 +81,7 @@ export function useTeamStats(teamId: number, filter: StatsFilter) {
         // Asistencia por jugador
         const attMap = new Map<number, { attended: number; total: number }>()
         attendanceArrays.forEach(records => {
-          records.forEach(r => {
+          records.filter(r => r.player_team_id === teamId).forEach(r => {
             const cur = attMap.get(r.player_id) ?? { attended: 0, total: 0 }
             attMap.set(r.player_id, {
               attended: cur.attended + (r.present ? 1 : 0),

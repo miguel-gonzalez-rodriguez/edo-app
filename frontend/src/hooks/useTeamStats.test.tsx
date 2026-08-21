@@ -49,7 +49,7 @@ const matchDetail2 = {
 }
 
 const session = { id: 1, team_id: 1, date: '2026-05-10', duration_min: 90, objectives: null, exercises: [] }
-const attendance = [{ id: 1, player_id: 1, present: true, notes: null }]
+const attendance = [{ id: 1, player_id: 1, present: true, notes: null, player_team_id: 1 }]
 
 beforeEach(() => {
   vi.mocked(playersApi.getPlayers).mockResolvedValue([mockPlayer])
@@ -105,5 +105,21 @@ describe('useTeamStats', () => {
     const { result } = renderHook(() => useTeamStats(1, { type: 'all' }))
     await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.teamTotals.attendancePct).toBe(100) // 1 presente / 1 total
+  })
+
+  it('excluye invitados de otros equipos de attendancePct y attendanceByPlayer', async () => {
+    vi.mocked(trainingApi.getAttendance).mockResolvedValue([
+      { id: 1, player_id: 1, present: true, notes: null, player_team_id: 1 },
+      // Invitado de otro equipo: no debe contar en las estadísticas de este equipo.
+      { id: 2, player_id: 99, present: false, notes: null, player_team_id: 2 },
+    ])
+    const { result } = renderHook(() => useTeamStats(1, { type: 'all' }))
+    await waitFor(() => expect(result.current.loading).toBe(false))
+
+    expect(result.current.attendanceByPlayer.has(99)).toBe(false)
+    const att = result.current.attendanceByPlayer.get(1)!
+    expect(att.attended).toBe(1)
+    expect(att.total).toBe(1)
+    expect(result.current.teamTotals.attendancePct).toBe(100)
   })
 })
