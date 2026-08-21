@@ -140,21 +140,30 @@ export function PlayerMeasurementsPanel({ teamId, playerId }: Props) {
             <div>
               <p className="text-sm font-medium text-gray-800">{m.date}</p>
               <p className="text-xs text-gray-500 space-x-2">
-                {m.height_cm == null && m.wingspan_cm == null && m.weight_kg == null && m.shoe_size == null && (
-                  <span>Sin valores</span>
-                )}
-                {m.height_cm != null && (
-                  <span><span>{m.height_cm}</span> cm</span>
-                )}
-                {m.wingspan_cm != null && (
-                  <span>env. <span>{m.wingspan_cm}</span> cm</span>
-                )}
-                {m.weight_kg != null && (
-                  <span><span>{m.weight_kg}</span> kg</span>
-                )}
-                {m.shoe_size != null && (
-                  <span>pie <span>{m.shoe_size}</span></span>
-                )}
+                {(() => {
+                  const fields: { key: string; node: JSX.Element }[] = []
+                  if (m.height_cm != null) {
+                    fields.push({ key: 'height', node: <><span>{m.height_cm}</span> cm</> })
+                  }
+                  if (m.wingspan_cm != null) {
+                    fields.push({ key: 'wingspan', node: <>env. <span>{m.wingspan_cm}</span> cm</> })
+                  }
+                  if (m.weight_kg != null) {
+                    fields.push({ key: 'weight', node: <><span>{m.weight_kg}</span> kg</> })
+                  }
+                  if (m.shoe_size != null) {
+                    fields.push({ key: 'shoe', node: <>pie <span>{m.shoe_size}</span></> })
+                  }
+                  if (fields.length === 0) {
+                    return <span>Sin valores</span>
+                  }
+                  return fields.map((f, i) => (
+                    <span key={f.key}>
+                      {i > 0 && <span aria-hidden="true"> · </span>}
+                      {f.node}
+                    </span>
+                  ))
+                })()}
               </p>
             </div>
             <div className="flex gap-1">
