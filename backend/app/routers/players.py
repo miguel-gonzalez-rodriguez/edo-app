@@ -5,12 +5,13 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
 from typing import List
 from app.database import get_db
-from app.models.player import Player, PlayerMeasurement
+from app.models.player import Player, PlayerMeasurement, PlayerEvaluation
 from app.models.team import Team
 from app.models.user import User, UserRole
 from app.schemas.player import (
     PlayerCreate, PlayerRead, PlayerUpdate,
     PlayerMeasurementCreate, PlayerMeasurementRead, PlayerMeasurementUpdate,
+    PlayerEvaluationCreate, PlayerEvaluationRead, PlayerEvaluationUpdate,
 )
 from app.deps import get_current_user
 
@@ -197,4 +198,82 @@ def delete_measurement(
     if not measurement or measurement.player_id != player.id:
         raise HTTPException(status_code=404, detail="Medición no encontrada")
     db.delete(measurement)
+    db.commit()
+
+
+@router.get("/{player_id}/evaluations", response_model=List[PlayerEvaluationRead])
+def list_evaluations(
+    team_id: int,
+    player_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _check_team_access(team_id, current_user, db)
+    player = _get_player_or_404(team_id, player_id, db)
+    return (
+        db.query(PlayerEvaluation)
+        .filter(PlayerEvaluation.player_id == player.id)
+        .order_by(PlayerEvaluation.date.desc())
+        .all()
+    )
+
+
+@router.post("/{player_id}/evaluations", response_model=PlayerEvaluationRead, status_code=201)
+def create_evaluation(
+    team_id: int,
+    player_id: int,
+    data: PlayerEvaluationCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _check_team_access(team_id, current_user, db)
+    player = _get_player_or_404(team_id, player_id, db)
+    evaluation = PlayerEvaluation(
+        player_id=player.id,
+        date=data.date or datetime.date.today(),
+        score=data.score,
+        notes=data.notes,
+        created_by_id=current_user.id,
+    )
+    db.add(evaluation)
+    db.commit()
+    db.refresh(evaluation)
+    return evaluation
+
+
+@router.put("/{player_id}/evaluations/{evaluation_id}", response_model=PlayerEvaluationRead)
+def update_evaluation(
+    team_id: int,
+    player_id: int,
+    evaluation_id: int,
+    data: PlayerEvaluationUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _check_team_access(team_id, current_user, db)
+    player = _get_player_or_404(team_id, player_id, db)
+    evaluation = db.get(PlayerEvaluation, evaluation_id)
+    if not evaluation or evaluation.player_id != player.id:
+        raise HTTPException(status_code=404, detail="Evaluación no encontrada")
+    for field, value in data.model_dump(exclude_none=True).items():
+        setattr(evaluation, field, value)
+    db.commit()
+    db.refresh(evaluation)
+    return evaluation
+
+
+@router.delete("/{player_id}/evaluations/{evaluation_id}", status_code=204)
+def delete_evaluation(
+    team_id: int,
+    player_id: int,
+    evaluation_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _check_team_access(team_id, current_user, db)
+    player = _get_player_or_404(team_id, player_id, db)
+    evaluation = db.get(PlayerEvaluation, evaluation_id)
+    if not evaluation or evaluation.player_id != player.id:
+        raise HTTPException(status_code=404, detail="Evaluación no encontrada")
+    db.delete(evaluation)
     db.commit()

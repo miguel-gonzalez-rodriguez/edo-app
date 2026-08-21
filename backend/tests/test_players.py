@@ -168,3 +168,57 @@ def test_coach_cannot_add_measurement_for_unassigned_team(client, coach_token, p
         headers={"Authorization": f"Bearer {coach_token}"},
     )
     assert resp.status_code == 403
+
+
+def test_create_and_list_evaluations(client, admin_token, player, team):
+    resp = client.post(
+        f"/teams/{team.id}/players/{player.id}/evaluations",
+        json={"date": "2026-02-01", "score": 4, "notes": "Buena progresión en el tiro"},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 201
+    assert resp.json()["score"] == 4
+    assert resp.json()["notes"] == "Buena progresión en el tiro"
+
+    resp = client.get(
+        f"/teams/{team.id}/players/{player.id}/evaluations",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    assert len(resp.json()) == 1
+
+
+def test_create_evaluation_rejects_score_out_of_range(client, admin_token, player, team):
+    resp = client.post(
+        f"/teams/{team.id}/players/{player.id}/evaluations",
+        json={"score": 6},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 422
+
+
+def test_update_and_delete_evaluation(client, admin_token, player, team, db):
+    from app.models.player import PlayerEvaluation
+    resp = client.post(
+        f"/teams/{team.id}/players/{player.id}/evaluations",
+        json={"score": 3},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    evaluation_id = resp.json()["id"]
+
+    resp = client.put(
+        f"/teams/{team.id}/players/{player.id}/evaluations/{evaluation_id}",
+        json={"score": 5, "notes": "Mejoró mucho"},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["score"] == 5
+    assert resp.json()["notes"] == "Mejoró mucho"
+
+    resp = client.delete(
+        f"/teams/{team.id}/players/{player.id}/evaluations/{evaluation_id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 204
+    db.expire_all()
+    assert db.get(PlayerEvaluation, evaluation_id) is None

@@ -1,4 +1,4 @@
-from sqlalchemy import String, Date, Float, ForeignKey, Integer, UniqueConstraint
+from sqlalchemy import String, Date, Float, ForeignKey, Integer, Text, CheckConstraint, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 from typing import List, Optional
@@ -33,6 +33,9 @@ class Player(Base):
     measurements: Mapped[List["PlayerMeasurement"]] = relationship(
         back_populates="player", cascade="all, delete-orphan"
     )
+    evaluations: Mapped[List["PlayerEvaluation"]] = relationship(
+        back_populates="player", cascade="all, delete-orphan"
+    )
 
 
 class PlayerMeasurement(Base):
@@ -50,3 +53,21 @@ class PlayerMeasurement(Base):
     )
 
     player: Mapped["Player"] = relationship(back_populates="measurements")
+
+
+class PlayerEvaluation(Base):
+    __tablename__ = "player_evaluations"
+    __table_args__ = (
+        CheckConstraint("score >= 1 AND score <= 5", name="ck_player_evaluation_score_range"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"))
+    date: Mapped[datetime.date] = mapped_column(Date)
+    score: Mapped[int] = mapped_column(Integer)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_by_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+    player: Mapped["Player"] = relationship(back_populates="evaluations")
