@@ -4,11 +4,14 @@ import { getPlayers, type Player } from '../api/players'
 import { PlayerMeasurementsPanel } from '../components/PlayerMeasurementsPanel'
 import { PlayerEvaluationsPanel } from '../components/PlayerEvaluationsPanel'
 import { PlayerStatsPanel } from '../components/PlayerStatsPanel'
+import { PlayerTeamHistoryPanel } from '../components/PlayerTeamHistoryPanel'
+import { useAuthStore } from '../store/auth'
 
-type Tab = 'datos' | 'mediciones' | 'evaluaciones' | 'stats'
+type Tab = 'datos' | 'equipo' | 'mediciones' | 'evaluaciones' | 'stats'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'datos', label: 'Datos' },
+  { id: 'equipo', label: 'Equipo' },
   { id: 'mediciones', label: 'Mediciones' },
   { id: 'evaluaciones', label: 'Evaluaciones' },
   { id: 'stats', label: 'Stats' },
@@ -33,6 +36,7 @@ export function PlayerDetailPage() {
   const [player, setPlayer] = useState<Player | null>(null)
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<Tab>('datos')
+  const isAdmin = useAuthStore((s) => s.isAdmin())
 
   useEffect(() => {
     getPlayers(tId)
@@ -91,6 +95,14 @@ export function PlayerDetailPage() {
           <DataRow label="Teléfono de la madre" value={player.mother_phone} />
           <DataRow label="Email de la madre" value={player.mother_email} />
         </div>
+      )}
+
+      {tab === 'equipo' && (
+        <PlayerTeamHistoryPanel
+          playerId={pId}
+          isAdmin={isAdmin}
+          onTransferred={(newTeamId) => navigate(`/teams/${newTeamId}/players/${pId}`, { replace: true })}
+        />
       )}
 
       {tab === 'mediciones' && <PlayerMeasurementsPanel teamId={tId} playerId={pId} />}

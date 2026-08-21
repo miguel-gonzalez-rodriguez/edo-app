@@ -11,6 +11,9 @@ vi.mock('../components/PlayerMeasurementsPanel', () => ({
 vi.mock('../components/PlayerEvaluationsPanel', () => ({
   PlayerEvaluationsPanel: () => <div>panel-evaluaciones</div>,
 }))
+vi.mock('../components/PlayerTeamHistoryPanel', () => ({
+  PlayerTeamHistoryPanel: () => <div>panel-equipo</div>,
+}))
 vi.mock('react-router-dom', async () => ({
   ...(await vi.importActual('react-router-dom')),
   useNavigate: () => vi.fn(),
@@ -64,5 +67,12 @@ describe('PlayerDetailPage', () => {
     await screen.findByText('Carlos García')
     const link = screen.getByRole('link', { name: /Editar datos básicos/i })
     expect(link).toHaveAttribute('href', '/teams/1/players/10/edit')
+  })
+
+  it('cambia a la pestaña de Equipo al pulsarla', async () => {
+    renderPage()
+    await screen.findByText('Carlos García')
+    fireEvent.click(screen.getByText('Equipo'))
+    await waitFor(() => expect(screen.getByText('panel-equipo')).toBeInTheDocument())
   })
 })
