@@ -5,10 +5,11 @@ import { getTeams, type Team } from '../api/teams'
 interface Props {
   playerId: number
   isAdmin: boolean
+  currentTeamId?: number
   onTransferred: (newTeamId: number) => void
 }
 
-export function PlayerTeamHistoryPanel({ playerId, isAdmin, onTransferred }: Props) {
+export function PlayerTeamHistoryPanel({ playerId, isAdmin, currentTeamId, onTransferred }: Props) {
   const [history, setHistory] = useState<PlayerTeamHistoryEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [showTransfer, setShowTransfer] = useState(false)
@@ -36,8 +37,6 @@ export function PlayerTeamHistoryPanel({ playerId, isAdmin, onTransferred }: Pro
       const teamId = Number(selectedTeamId)
       await transferPlayer(playerId, teamId)
       setShowTransfer(false)
-      setLoading(true)
-      await load()
       onTransferred(teamId)
     } catch {
       setError('Error al cambiar de equipo')
@@ -57,7 +56,7 @@ export function PlayerTeamHistoryPanel({ playerId, isAdmin, onTransferred }: Pro
               <select value={selectedTeamId} onChange={(e) => setSelectedTeamId(e.target.value)}
                 className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
                 <option value="" disabled>Selecciona un equipo</option>
-                {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                {teams.filter((t) => t.id !== currentTeamId).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
               <div className="flex gap-2">
                 <button onClick={handleTransfer} disabled={!selectedTeamId || transferring}

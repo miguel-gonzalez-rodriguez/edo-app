@@ -101,6 +101,7 @@ export function PlayerDetailPage() {
         <PlayerTeamHistoryPanel
           playerId={pId}
           isAdmin={isAdmin}
+          currentTeamId={tId}
           onTransferred={(newTeamId) => navigate(`/teams/${newTeamId}/players/${pId}`, { replace: true })}
         />
       )}

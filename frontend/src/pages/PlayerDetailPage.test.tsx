@@ -3,8 +3,12 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { vi, describe, it, expect, beforeEach } from 'vitest'
 import { PlayerDetailPage } from './PlayerDetailPage'
 import * as playersApi from '../api/players'
+import * as teamsApi from '../api/teams'
+
+const { navigateMock } = vi.hoisted(() => ({ navigateMock: vi.fn() }))
 
 vi.mock('../api/players')
+vi.mock('../api/teams')
 vi.mock('../components/PlayerMeasurementsPanel', () => ({
   PlayerMeasurementsPanel: () => <div>panel-mediciones</div>,
 }))
@@ -16,7 +20,7 @@ vi.mock('../components/PlayerTeamHistoryPanel', () => ({
 }))
 vi.mock('react-router-dom', async () => ({
   ...(await vi.importActual('react-router-dom')),
-  useNavigate: () => vi.fn(),
+  useNavigate: () => navigateMock,
 }))
 
 const player = {
@@ -74,5 +78,50 @@ describe('PlayerDetailPage', () => {
     await screen.findByText('Carlos García')
     fireEvent.click(screen.getByText('Equipo'))
     await waitFor(() => expect(screen.getByText('panel-equipo')).toBeInTheDocument())
+  })
+
+  describe('con el panel de equipo real', () => {
+    beforeEach(() => {
+      vi.resetModules()
+      vi.doUnmock('../components/PlayerTeamHistoryPanel')
+    })
+
+    it('navega a la URL del nuevo equipo tras un traslado real', async () => {
+      const { useAuthStore } = await import('../store/auth')
+      useAuthStore.setState({ token: 'x', user: { id: 1, name: 'Admin', email: 'a@a.com', role: 'admin' } })
+
+      vi.mocked(playersApi.getPlayers).mockResolvedValue([player])
+      vi.mocked(playersApi.getTeamHistory).mockResolvedValue([
+        { id: 1, team_id: 1, team_name: 'Cadete A', start_date: null, end_date: null },
+      ])
+      vi.mocked(teamsApi.getTeams).mockResolvedValue([
+        { id: 1, name: 'Cadete A', category: 'cadete', gender: 'masculino', season: '2025-26', is_active: true, coaches: [] },
+        { id: 2, name: 'Infantil B', category: 'infantil', gender: 'masculino', season: '2025-26', is_active: true, coaches: [] },
+      ])
+      vi.mocked(playersApi.transferPlayer).mockResolvedValue({} as never)
+
+      const { PlayerDetailPage: RealPlayerDetailPage } = await import('./PlayerDetailPage')
+
+      render(
+        <MemoryRouter initialEntries={['/teams/1/players/10']}>
+          <Routes>
+            <Route path="/teams/:teamId/players/:playerId" element={<RealPlayerDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+
+      await screen.findByText('Carlos García')
+      fireEvent.click(screen.getByText('Equipo'))
+      await screen.findByText('Cadete A')
+
+      fireEvent.click(screen.getByText('Cambiar de equipo'))
+      await screen.findByText('Infantil B')
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: '2' } })
+      fireEvent.click(screen.getByText('Confirmar traslado'))
+
+      await waitFor(() => {
+        expect(navigateMock).toHaveBeenCalledWith('/teams/2/players/10', { replace: true })
+      })
+    })
   })
 })
