@@ -114,3 +114,42 @@ describe('PlayerFormPage — foto (modo edición)', () => {
     resolve!(mockPlayerWithPhoto)
   })
 })
+
+describe('PlayerFormPage — datos de contacto', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(playersApi.updatePlayer).mockResolvedValue(mockPlayerWithPhoto)
+    vi.mocked(playersApi.createPlayer).mockResolvedValue(mockPlayerWithPhoto)
+  })
+
+  it('precarga los datos de contacto en modo edición', async () => {
+    const playerWithContact = {
+      ...mockPlayerWithPhoto,
+      dni: '12345678A', phone: '600111222', email: 'ana@example.com',
+      address: 'Calle Mayor 1', father_name: 'Luis Ruiz', father_phone: '600333444',
+      father_email: 'luis@example.com', mother_name: 'Marta Gómez',
+      mother_phone: '600555666', mother_email: 'marta@example.com',
+    }
+    renderEdit(playerWithContact)
+    await screen.findByText('Carlos García')
+    expect(screen.getByDisplayValue('12345678A')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Luis Ruiz')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Marta Gómez')).toBeInTheDocument()
+  })
+
+  it('envía los datos de contacto rellenados al crear un jugador', async () => {
+    renderNew()
+    fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Nuevo Jugador' } })
+    fireEvent.change(screen.getByLabelText('Dorsal'), { target: { value: '9' } })
+    fireEvent.change(screen.getByLabelText('DNI'), { target: { value: '99999999R' } })
+    fireEvent.change(screen.getByLabelText('Teléfono'), { target: { value: '611222333' } })
+    fireEvent.click(screen.getByText('Crear jugador'))
+
+    await waitFor(() => {
+      expect(playersApi.createPlayer).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ dni: '99999999R', phone: '611222333' })
+      )
+    })
+  })
+})

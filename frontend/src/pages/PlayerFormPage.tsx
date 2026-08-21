@@ -13,6 +13,16 @@ export function PlayerFormPage() {
   const [number, setNumber] = useState('')
   const [position, setPosition] = useState('')
   const [birthdate, setBirthdate] = useState('')
+  const [dni, setDni] = useState('')
+  const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
+  const [address, setAddress] = useState('')
+  const [fatherName, setFatherName] = useState('')
+  const [fatherPhone, setFatherPhone] = useState('')
+  const [fatherEmail, setFatherEmail] = useState('')
+  const [motherName, setMotherName] = useState('')
+  const [motherPhone, setMotherPhone] = useState('')
+  const [motherEmail, setMotherEmail] = useState('')
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -28,6 +38,16 @@ export function PlayerFormPage() {
           setPosition(p.position ?? '')
           setBirthdate(p.birthdate ?? '')
           setPhotoUrl(p.photo_url)
+          setDni(p.dni ?? '')
+          setPhone(p.phone ?? '')
+          setEmail(p.email ?? '')
+          setAddress(p.address ?? '')
+          setFatherName(p.father_name ?? '')
+          setFatherPhone(p.father_phone ?? '')
+          setFatherEmail(p.father_email ?? '')
+          setMotherName(p.mother_name ?? '')
+          setMotherPhone(p.mother_phone ?? '')
+          setMotherEmail(p.mother_email ?? '')
         }
       })
     }
@@ -58,6 +78,16 @@ export function PlayerFormPage() {
       number: Number(number),
       ...(position && { position }),
       ...(birthdate && { birthdate }),
+      ...(dni && { dni }),
+      ...(phone && { phone }),
+      ...(email && { email }),
+      ...(address && { address }),
+      ...(fatherName && { father_name: fatherName }),
+      ...(fatherPhone && { father_phone: fatherPhone }),
+      ...(fatherEmail && { father_email: fatherEmail }),
+      ...(motherName && { mother_name: motherName }),
+      ...(motherPhone && { mother_phone: motherPhone }),
+      ...(motherEmail && { mother_email: motherEmail }),
     }
     try {
       if (isEdit) {
@@ -106,13 +136,13 @@ export function PlayerFormPage() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
-          <input value={name} onChange={(e) => setName(e.target.value)} required
+          <label htmlFor="player-name" className="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+          <input id="player-name" value={name} onChange={(e) => setName(e.target.value)} required
             className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base" />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Dorsal</label>
-          <input type="number" value={number} onChange={(e) => setNumber(e.target.value)} required min={0} max={99}
+          <label htmlFor="player-number" className="block text-sm font-medium text-gray-700 mb-1">Dorsal</label>
+          <input id="player-number" type="number" value={number} onChange={(e) => setNumber(e.target.value)} required min={0} max={99}
             className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base" />
         </div>
         <div>
@@ -130,6 +160,61 @@ export function PlayerFormPage() {
           <label className="block text-sm font-medium text-gray-700 mb-1">Fecha de nacimiento</label>
           <input type="date" value={birthdate} onChange={(e) => setBirthdate(e.target.value)}
             className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base" />
+        </div>
+        <div className="pt-2">
+          <h2 className="text-sm font-semibold text-gray-700 mb-3">Datos de contacto</h2>
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="player-dni" className="block text-sm font-medium text-gray-700 mb-1">DNI</label>
+              <input id="player-dni" value={dni} onChange={(e) => setDni(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base" />
+            </div>
+            <div>
+              <label htmlFor="player-phone" className="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
+              <input id="player-phone" value={phone} onChange={(e) => setPhone(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base" />
+            </div>
+            <div>
+              <label htmlFor="player-email" className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+              <input id="player-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base" />
+            </div>
+            <div>
+              <label htmlFor="player-address" className="block text-sm font-medium text-gray-700 mb-1">Dirección</label>
+              <input id="player-address" value={address} onChange={(e) => setAddress(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base" />
+            </div>
+            <div>
+              <label htmlFor="player-father-name" className="block text-sm font-medium text-gray-700 mb-1">Nombre del padre</label>
+              <input id="player-father-name" value={fatherName} onChange={(e) => setFatherName(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base" />
+            </div>
+            <div>
+              <label htmlFor="player-father-phone" className="block text-sm font-medium text-gray-700 mb-1">Teléfono del padre</label>
+              <input id="player-father-phone" value={fatherPhone} onChange={(e) => setFatherPhone(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base" />
+            </div>
+            <div>
+              <label htmlFor="player-father-email" className="block text-sm font-medium text-gray-700 mb-1">Email del padre</label>
+              <input id="player-father-email" type="email" value={fatherEmail} onChange={(e) => setFatherEmail(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base" />
+            </div>
+            <div>
+              <label htmlFor="player-mother-name" className="block text-sm font-medium text-gray-700 mb-1">Nombre de la madre</label>
+              <input id="player-mother-name" value={motherName} onChange={(e) => setMotherName(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base" />
+            </div>
+            <div>
+              <label htmlFor="player-mother-phone" className="block text-sm font-medium text-gray-700 mb-1">Teléfono de la madre</label>
+              <input id="player-mother-phone" value={motherPhone} onChange={(e) => setMotherPhone(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base" />
+            </div>
+            <div>
+              <label htmlFor="player-mother-email" className="block text-sm font-medium text-gray-700 mb-1">Email de la madre</label>
+              <input id="player-mother-email" type="email" value={motherEmail} onChange={(e) => setMotherEmail(e.target.value)}
+                className="w-full border border-gray-300 rounded-lg px-3 py-3 text-base" />
+            </div>
+          </div>
         </div>
         {error && <p className="text-red-600 text-sm">{error}</p>}
         <button type="submit" disabled={loading}
