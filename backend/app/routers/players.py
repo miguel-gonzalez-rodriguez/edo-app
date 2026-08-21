@@ -1,13 +1,17 @@
 import os
 import uuid
+import datetime
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
 from typing import List
 from app.database import get_db
-from app.models.player import Player
+from app.models.player import Player, PlayerMeasurement
 from app.models.team import Team
 from app.models.user import User, UserRole
-from app.schemas.player import PlayerCreate, PlayerRead, PlayerUpdate
+from app.schemas.player import (
+    PlayerCreate, PlayerRead, PlayerUpdate,
+    PlayerMeasurementCreate, PlayerMeasurementRead, PlayerMeasurementUpdate,
+)
 from app.deps import get_current_user
 
 router = APIRouter(prefix="/teams/{team_id}/players", tags=["players"])
@@ -22,6 +26,13 @@ def _check_team_access(team_id: int, current_user: User, db: Session) -> Team:
     if current_user.role != UserRole.admin and team not in current_user.coached_teams:
         raise HTTPException(status_code=403)
     return team
+
+
+def _get_player_or_404(team_id: int, player_id: int, db: Session) -> Player:
+    player = db.get(Player, player_id)
+    if not player or player.team_id != team_id:
+        raise HTTPException(status_code=404, detail="Jugador no encontrado")
+    return player
 
 
 @router.get("", response_model=List[PlayerRead])
@@ -58,9 +69,7 @@ def update_player(
     current_user: User = Depends(get_current_user),
 ):
     _check_team_access(team_id, current_user, db)
-    player = db.get(Player, player_id)
-    if not player or player.team_id != team_id:
-        raise HTTPException(status_code=404)
+    player = _get_player_or_404(team_id, player_id, db)
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(player, field, value)
     db.commit()
@@ -76,9 +85,7 @@ def delete_player(
     current_user: User = Depends(get_current_user),
 ):
     _check_team_access(team_id, current_user, db)
-    player = db.get(Player, player_id)
-    if not player or player.team_id != team_id:
-        raise HTTPException(status_code=404)
+    player = _get_player_or_404(team_id, player_id, db)
     db.delete(player)
     db.commit()
 
@@ -97,9 +104,7 @@ def upload_photo(
     _check_team_access(team_id, current_user, db)
     if file.content_type not in ALLOWED_PHOTO_TYPES:
         raise HTTPException(status_code=400, detail="Formato de imagen no válido")
-    player = db.get(Player, player_id)
-    if not player or player.team_id != team_id:
-        raise HTTPException(status_code=404)
+    player = _get_player_or_404(team_id, player_id, db)
 
     ext = CONTENT_TYPE_TO_EXT[file.content_type]
     filename = f"{uuid.uuid4()}.{ext}"
@@ -113,3 +118,83 @@ def upload_photo(
     db.commit()
     db.refresh(player)
     return player
+
+
+@router.get("/{player_id}/measurements", response_model=List[PlayerMeasurementRead])
+def list_measurements(
+    team_id: int,
+    player_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _check_team_access(team_id, current_user, db)
+    player = _get_player_or_404(team_id, player_id, db)
+    return (
+        db.query(PlayerMeasurement)
+        .filter(PlayerMeasurement.player_id == player.id)
+        .order_by(PlayerMeasurement.date.desc())
+        .all()
+    )
+
+
+@router.post("/{player_id}/measurements", response_model=PlayerMeasurementRead, status_code=201)
+def create_measurement(
+    team_id: int,
+    player_id: int,
+    data: PlayerMeasurementCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _check_team_access(team_id, current_user, db)
+    player = _get_player_or_404(team_id, player_id, db)
+    measurement = PlayerMeasurement(
+        player_id=player.id,
+        date=data.date or datetime.date.today(),
+        height_cm=data.height_cm,
+        wingspan_cm=data.wingspan_cm,
+        weight_kg=data.weight_kg,
+        shoe_size=data.shoe_size,
+        created_by_id=current_user.id,
+    )
+    db.add(measurement)
+    db.commit()
+    db.refresh(measurement)
+    return measurement
+
+
+@router.put("/{player_id}/measurements/{measurement_id}", response_model=PlayerMeasurementRead)
+def update_measurement(
+    team_id: int,
+    player_id: int,
+    measurement_id: int,
+    data: PlayerMeasurementUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _check_team_access(team_id, current_user, db)
+    player = _get_player_or_404(team_id, player_id, db)
+    measurement = db.get(PlayerMeasurement, measurement_id)
+    if not measurement or measurement.player_id != player.id:
+        raise HTTPException(status_code=404, detail="Medición no encontrada")
+    for field, value in data.model_dump(exclude_none=True).items():
+        setattr(measurement, field, value)
+    db.commit()
+    db.refresh(measurement)
+    return measurement
+
+
+@router.delete("/{player_id}/measurements/{measurement_id}", status_code=204)
+def delete_measurement(
+    team_id: int,
+    player_id: int,
+    measurement_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    _check_team_access(team_id, current_user, db)
+    player = _get_player_or_404(team_id, player_id, db)
+    measurement = db.get(PlayerMeasurement, measurement_id)
+    if not measurement or measurement.player_id != player.id:
+        raise HTTPException(status_code=404, detail="Medición no encontrada")
+    db.delete(measurement)
+    db.commit()

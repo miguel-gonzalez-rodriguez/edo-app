@@ -1,7 +1,7 @@
-from sqlalchemy import String, Date, ForeignKey, Integer, UniqueConstraint
+from sqlalchemy import String, Date, Float, ForeignKey, Integer, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
-from typing import Optional
+from typing import List, Optional
 import datetime
 
 
@@ -30,3 +30,23 @@ class Player(Base):
     mother_email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
 
     team: Mapped["Team"] = relationship(back_populates="players")
+    measurements: Mapped[List["PlayerMeasurement"]] = relationship(
+        back_populates="player", cascade="all, delete-orphan"
+    )
+
+
+class PlayerMeasurement(Base):
+    __tablename__ = "player_measurements"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id", ondelete="CASCADE"))
+    date: Mapped[datetime.date] = mapped_column(Date)
+    height_cm: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    wingspan_cm: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    weight_kg: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    shoe_size: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    created_by_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+    player: Mapped["Player"] = relationship(back_populates="measurements")

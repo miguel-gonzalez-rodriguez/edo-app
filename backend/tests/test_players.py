@@ -105,3 +105,66 @@ def test_update_player_personal_data(client, admin_token, player, team):
     )
     assert resp.status_code == 200
     assert resp.json()["phone"] == "699000111"
+
+
+def test_create_and_list_measurements(client, admin_token, player, team):
+    resp = client.post(
+        f"/teams/{team.id}/players/{player.id}/measurements",
+        json={"date": "2026-01-15", "height_cm": 170.5, "weight_kg": 62.0},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 201
+    assert resp.json()["height_cm"] == 170.5
+    assert resp.json()["player_id"] == player.id
+
+    resp = client.get(
+        f"/teams/{team.id}/players/{player.id}/measurements",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    assert len(resp.json()) == 1
+
+
+def test_create_measurement_defaults_date_to_today(client, admin_token, player, team):
+    resp = client.post(
+        f"/teams/{team.id}/players/{player.id}/measurements",
+        json={"weight_kg": 60.0},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 201
+    assert resp.json()["date"] is not None
+
+
+def test_update_and_delete_measurement(client, admin_token, player, team, db):
+    from app.models.player import PlayerMeasurement
+    resp = client.post(
+        f"/teams/{team.id}/players/{player.id}/measurements",
+        json={"date": "2026-01-15", "height_cm": 170.0},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    measurement_id = resp.json()["id"]
+
+    resp = client.put(
+        f"/teams/{team.id}/players/{player.id}/measurements/{measurement_id}",
+        json={"height_cm": 172.0},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["height_cm"] == 172.0
+
+    resp = client.delete(
+        f"/teams/{team.id}/players/{player.id}/measurements/{measurement_id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 204
+    db.expire_all()
+    assert db.get(PlayerMeasurement, measurement_id) is None
+
+
+def test_coach_cannot_add_measurement_for_unassigned_team(client, coach_token, player, team):
+    resp = client.post(
+        f"/teams/{team.id}/players/{player.id}/measurements",
+        json={"height_cm": 170.0},
+        headers={"Authorization": f"Bearer {coach_token}"},
+    )
+    assert resp.status_code == 403
