@@ -11,7 +11,8 @@ from app.models.team import Team
 from app.models.training import PlayerTrainingAttendance
 from app.models.user import User, UserRole
 from app.schemas.player import (
-    PlayerAttendanceSummary, PlayerRead, PlayerSearchResult, PlayerTransferRequest,
+    PlayerAttendanceSummary, PlayerRead, PlayerSearchResult,
+    PlayerTeamHistoryRead, PlayerTransferRequest,
 )
 
 router = APIRouter(prefix="/players", tags=["players"])
@@ -108,3 +109,42 @@ def transfer_player(
     db.commit()
     db.refresh(player)
     return player
+
+
+@router.get("/{player_id}/team-history", response_model=List[PlayerTeamHistoryRead])
+def get_team_history(
+    player_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    player = db.get(Player, player_id)
+    if not player:
+        raise HTTPException(status_code=404, detail="Jugador no encontrado")
+    _check_player_access(player, current_user, db)
+
+    history = (
+        db.query(PlayerTeamHistory)
+        .filter(PlayerTeamHistory.player_id == player_id)
+        .order_by(PlayerTeamHistory.start_date)
+        .all()
+    )
+
+    if not history:
+        current_team = db.get(Team, player.team_id)
+        return [PlayerTeamHistoryRead(
+            id=0, team_id=player.team_id,
+            team_name=current_team.name if current_team else None,
+            start_date=None, end_date=None,
+        )]
+
+    result = []
+    for i, h in enumerate(history):
+        end_date = history[i + 1].start_date if i + 1 < len(history) else None
+        team = db.get(Team, h.team_id) if h.team_id else None
+        result.append(PlayerTeamHistoryRead(
+            id=h.id, team_id=h.team_id,
+            team_name=team.name if team else None,
+            start_date=h.start_date, end_date=end_date,
+        ))
+    result.reverse()
+    return result

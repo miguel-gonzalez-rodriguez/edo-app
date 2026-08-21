@@ -201,3 +201,56 @@ def test_coach_cannot_transfer_player_even_if_coaches_the_team(client, coach_tok
         headers={"Authorization": f"Bearer {coach_token}"},
     )
     assert resp.status_code == 403
+
+
+def test_team_history_orders_most_recent_first_with_computed_end_dates(client, admin_token, db, player_a, team_a, team_b):
+    from app.models.player import PlayerTeamHistory
+    db.add(PlayerTeamHistory(player_id=player_a.id, team_id=team_a.id, start_date=datetime.date(2025, 9, 1)))
+    db.commit()
+    client.post(
+        f"/players/{player_a.id}/transfer",
+        json={"team_id": team_b.id, "date": "2026-02-01"},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+
+    resp = client.get(
+        f"/players/{player_a.id}/team-history",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body) == 2
+    assert body[0]["team_name"] == "Infantil B"
+    assert body[0]["end_date"] is None
+    assert body[1]["team_name"] == "Cadete A"
+    assert body[1]["end_date"] == "2026-02-01"
+
+
+def test_team_history_synthesizes_entry_when_no_history_rows_exist(client, admin_token, player_a, team_a):
+    resp = client.get(
+        f"/players/{player_a.id}/team-history",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body) == 1
+    assert body[0]["team_id"] == team_a.id
+    assert body[0]["team_name"] == "Cadete A"
+    assert body[0]["start_date"] is None
+    assert body[0]["end_date"] is None
+
+
+def test_team_history_player_not_found(client, admin_token):
+    resp = client.get(
+        "/players/999999/team-history",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 404
+
+
+def test_coach_cannot_view_team_history_of_unassigned_player(client, coach_token, player_a):
+    resp = client.get(
+        f"/players/{player_a.id}/team-history",
+        headers={"Authorization": f"Bearer {coach_token}"},
+    )
+    assert resp.status_code == 403
