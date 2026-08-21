@@ -5,6 +5,19 @@ import * as playersApi from '../api/players'
 
 vi.mock('../api/players')
 
+// @testing-library/dom's waitFor/findBy* only detect fake timers via a global
+// `jest` object (see @testing-library/dom/dist/helpers.js#jestFakeTimersAreEnabled).
+// Vitest doesn't define that global, so without this shim, waitFor falls back to
+// setInterval-based polling that is itself faked by vi.useFakeTimers() below and
+// never fires, hanging until the test timeout. This shim lets waitFor detect fake
+// timers and drive them itself. Scoped locally to this file (not test-setup.ts)
+// since this is currently the only test combining vi.useFakeTimers() with waitFor.
+if (typeof (globalThis as { jest?: unknown }).jest === 'undefined') {
+  ;(globalThis as unknown as { jest: { advanceTimersByTime: typeof vi.advanceTimersByTime } }).jest = {
+    advanceTimersByTime: vi.advanceTimersByTime.bind(vi),
+  }
+}
+
 const results = [
   { id: 10, name: 'Ana Ruiz', number: 5, team_id: 2, team_name: 'Infantil 2012' },
   { id: 11, name: 'Ana López', number: 8, team_id: 3, team_name: 'Junior' },
