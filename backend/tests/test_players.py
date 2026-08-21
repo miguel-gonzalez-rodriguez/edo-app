@@ -76,6 +76,11 @@ def test_coach_can_list_players_of_assigned_team(client, coach_token, coach_user
 def test_coach_cannot_access_unassigned_team_players(client, coach_token, team):
     resp = client.get(f"/teams/{team.id}/players", headers={"Authorization": f"Bearer {coach_token}"})
     assert resp.status_code == 403
+    # Pin down the actual JSON body: HTTPException(status_code=403) with no
+    # explicit detail gets Starlette's auto-filled status phrase, not an
+    # empty body. The frontend depends on this exact shape to distinguish
+    # "access denied" from a genuine not-found.
+    assert resp.json() == {"detail": "Forbidden"}
 
 
 def test_create_player_with_personal_data(client, admin_token, team):

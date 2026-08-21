@@ -74,7 +74,7 @@ describe('PlayerDetailPage', () => {
   })
 
   it('muestra un mensaje de acceso denegado cuando la carga del jugador devuelve un 403', async () => {
-    vi.mocked(playersApi.getPlayers).mockRejectedValue(new Error('Error 403'))
+    vi.mocked(playersApi.getPlayers).mockRejectedValue(new Error('Forbidden'))
     render(
       <MemoryRouter initialEntries={['/teams/1/players/10']}>
         <Routes>

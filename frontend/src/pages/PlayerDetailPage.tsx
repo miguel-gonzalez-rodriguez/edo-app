@@ -47,8 +47,13 @@ export function PlayerDetailPage() {
         // The team-nested read is guarded by team-coach permission, so a
         // coach tapping a player from a team they don't coach (e.g. via the
         // club-wide roster) gets a 403 here rather than a genuine not-found.
+        // The backend raises a bare HTTPException(status_code=403) with no
+        // explicit detail, so Starlette fills detail with the status phrase
+        // "Forbidden", which client.ts surfaces as `new Error('Forbidden')`.
+        // We also match the old 'Error 403' fallback defensively in case a
+        // future backend change ever omits detail entirely.
         const message = err instanceof Error ? err.message : ''
-        if (message === 'Error 403') {
+        if (message === 'Forbidden' || message === 'Error 403') {
           setErrorMessage('No tienes acceso a este jugador')
         } else {
           setErrorMessage('Error al cargar el jugador')
