@@ -75,3 +75,33 @@ def test_coach_can_list_players_of_assigned_team(client, coach_token, coach_user
 def test_coach_cannot_access_unassigned_team_players(client, coach_token, team):
     resp = client.get(f"/teams/{team.id}/players", headers={"Authorization": f"Bearer {coach_token}"})
     assert resp.status_code == 403
+
+
+def test_create_player_with_personal_data(client, admin_token, team):
+    resp = client.post(
+        f"/teams/{team.id}/players",
+        json={
+            "name": "Ana Ruiz", "number": 5, "position": "escolta",
+            "dni": "12345678A", "phone": "600111222", "email": "ana@example.com",
+            "address": "Calle Mayor 1", "father_name": "Luis Ruiz",
+            "father_phone": "600333444", "father_email": "luis@example.com",
+            "mother_name": "Marta Gómez", "mother_phone": "600555666",
+            "mother_email": "marta@example.com",
+        },
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 201
+    body = resp.json()
+    assert body["dni"] == "12345678A"
+    assert body["father_name"] == "Luis Ruiz"
+    assert body["mother_email"] == "marta@example.com"
+
+
+def test_update_player_personal_data(client, admin_token, player, team):
+    resp = client.put(
+        f"/teams/{team.id}/players/{player.id}",
+        json={"phone": "699000111"},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["phone"] == "699000111"

@@ -18,4 +18,15 @@ class Player(Base):
     is_active: Mapped[bool] = mapped_column(default=True)
     team_id: Mapped[int] = mapped_column(ForeignKey("teams.id", ondelete="CASCADE"))
 
+    dni: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    phone: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    address: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    father_name: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    father_phone: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    father_email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    mother_name: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    mother_phone: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    mother_email: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+
     team: Mapped["Team"] = relationship(back_populates="players")
