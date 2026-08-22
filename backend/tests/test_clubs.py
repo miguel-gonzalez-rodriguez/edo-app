@@ -20,6 +20,20 @@ def test_admin_can_update_club(client, admin_token):
     assert resp.json()["active_season"] == "2024-25"
 
 
+def test_admin_can_set_season_before_club_has_a_name(client, admin_token):
+    # This is the real-world path: SeasonsPage only ever sends `active_season`,
+    # never `name` — so the first save, when no club row exists yet, must not
+    # crash trying to insert a club with name=None (clubs.name is NOT NULL).
+    resp = client.put(
+        "/clubs/me",
+        json={"active_season": "2026-27"},
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert resp.status_code == 200
+    assert resp.json()["active_season"] == "2026-27"
+    assert resp.json()["name"]
+
+
 def test_coach_cannot_update_club(client, coach_token):
     resp = client.put(
         "/clubs/me",

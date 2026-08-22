@@ -23,7 +23,7 @@ def update_club(
 ):
     club = db.query(Club).first()
     if not club:
-        club = Club()
+        club = Club(name=data.name or "Club")
         db.add(club)
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(club, field, value)
