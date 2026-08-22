@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, BASE_URL } from './client'
 
 interface LoginResponse {
   access_token: string
@@ -14,7 +14,7 @@ interface UserMe {
 
 export async function login(email: string, password: string): Promise<LoginResponse> {
   const form = new URLSearchParams({ username: email, password })
-  const resp = await fetch('/api/auth/login', {
+  const resp = await fetch(`${BASE_URL}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: form.toString(),

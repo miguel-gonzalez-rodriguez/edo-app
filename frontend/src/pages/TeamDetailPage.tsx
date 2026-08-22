@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getTeam, type Team } from '../api/teams'
 import { getPlayers, deletePlayer, type Player } from '../api/players'
+import { mediaUrl } from '../api/client'
 import { useAuthStore } from '../store/auth'
 
 export function TeamDetailPage() {
@@ -56,7 +57,7 @@ export function TeamDetailPage() {
           >
             <div className="w-10 h-10 rounded-full flex-shrink-0 overflow-hidden">
               {player.photo_url
-                ? <img src={player.photo_url} alt={player.name} className="w-full h-full object-cover" />
+                ? <img src={mediaUrl(player.photo_url) ?? undefined} alt={player.name} className="w-full h-full object-cover" />
                 : <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-sm">{player.number}</div>
               }
             </div>

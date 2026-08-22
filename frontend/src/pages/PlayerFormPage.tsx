@@ -6,6 +6,7 @@ import {
   type PlayerCreate,
 } from '../api/players'
 import { getTeams, type Team } from '../api/teams'
+import { mediaUrl } from '../api/client'
 
 export function PlayerFormPage() {
   const { teamId, playerId } = useParams<{ teamId?: string; playerId?: string }>()
@@ -129,7 +130,7 @@ export function PlayerFormPage() {
         <div className="flex flex-col items-center mb-6">
           <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-200 flex items-center justify-center mb-2">
             {photoUrl
-              ? <img src={photoUrl} alt="Foto del jugador" className="w-full h-full object-cover" />
+              ? <img src={mediaUrl(photoUrl) ?? undefined} alt="Foto del jugador" className="w-full h-full object-cover" />
               : <span className="text-2xl text-gray-400">📷</span>
             }
           </div>

@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, BASE_URL } from './client'
 
 export interface Player {
   id: number
@@ -51,7 +51,7 @@ export async function uploadPhoto(teamId: number, playerId: number, file: File):
   const token = useAuthStore.getState().token
   const form = new FormData()
   form.append('file', file)
-  const resp = await fetch(`/api/teams/${teamId}/players/${playerId}/photo`, {
+  const resp = await fetch(`${BASE_URL}/teams/${teamId}/players/${playerId}/photo`, {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: form,

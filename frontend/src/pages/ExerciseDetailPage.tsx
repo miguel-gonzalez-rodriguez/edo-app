@@ -12,6 +12,7 @@ import {
   CATEGORY_LABELS,
 } from '../api/exercises'
 import { getConcepts, type Concept } from '../api/concepts'
+import { mediaUrl } from '../api/client'
 import { useAuthStore } from '../store/auth'
 
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as ExerciseCategory[]
@@ -216,7 +217,7 @@ export function ExerciseDetailPage() {
             <div className="space-y-2">
               {exercise!.images.map((img) => (
                 <div key={img.id} className="relative">
-                  <img src={img.url} alt="Diagrama" className="w-full rounded-xl object-contain max-h-64 bg-gray-100" />
+                  <img src={mediaUrl(img.url) ?? undefined} alt="Diagrama" className="w-full rounded-xl object-contain max-h-64 bg-gray-100" />
                   {canEdit && (
                     <button
                       onClick={async () => {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { getPlayers, type Player } from '../api/players'
+import { mediaUrl } from '../api/client'
 import { PlayerMeasurementsPanel } from '../components/PlayerMeasurementsPanel'
 import { PlayerEvaluationsPanel } from '../components/PlayerEvaluationsPanel'
 import { PlayerStatsPanel } from '../components/PlayerStatsPanel'
@@ -72,7 +73,7 @@ export function PlayerDetailPage() {
         <button onClick={() => navigate(`/teams/${tId}`)} className="text-blue-600 text-lg">←</button>
         <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0">
           {player.photo_url
-            ? <img src={player.photo_url} alt={player.name} className="w-full h-full object-cover" />
+            ? <img src={mediaUrl(player.photo_url) ?? undefined} alt={player.name} className="w-full h-full object-cover" />
             : <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold">{player.number}</div>
           }
         </div>

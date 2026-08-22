@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, BASE_URL } from './client'
 import type { Concept } from './concepts'
 
 export type ExerciseCategory =
@@ -45,7 +45,7 @@ export async function uploadImage(exerciseId: number, file: File): Promise<Exerc
   const token = useAuthStore.getState().token
   const form = new FormData()
   form.append('file', file)
-  const resp = await fetch(`/api/exercises/${exerciseId}/images`, {
+  const resp = await fetch(`${BASE_URL}/exercises/${exerciseId}/images`, {
     method: 'POST',
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: form,

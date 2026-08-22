@@ -1,6 +1,16 @@
 import { useAuthStore } from '../store/auth'
 
-const BASE_URL = '/api'
+export const BASE_URL = import.meta.env.VITE_API_URL ?? '/api'
+
+// Uploaded files (/uploads/*) are served by the backend at its root, not under
+// BASE_URL's /api prefix, so a relative photo_url/image url needs the backend's
+// origin prepended when frontend and backend are on different domains.
+const API_ORIGIN = BASE_URL.replace(/\/api\/?$/, '')
+
+export function mediaUrl(path: string | null): string | null {
+  if (!path || /^https?:\/\//.test(path)) return path
+  return `${API_ORIGIN}${path}`
+}
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = useAuthStore.getState().token
